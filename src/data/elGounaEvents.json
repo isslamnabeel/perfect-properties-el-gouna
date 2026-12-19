@@ -1,0 +1,16 @@
+{
+  "$schema": "./elGounaEvents.schema.json",
+  "updatedAt": "2026-12-19T00:00:00Z",
+  "updatedBy": "initial sample data",
+  "note": "SAMPLE entries until an agent routine fills real, sourced events. See AGENTS.md -> Events feed contract.",
+  "events": [
+    { "id": "sample-2026-12-31-nye", "category": "parties", "title": "New Year's Eve by the marina", "summary": "Count down to 2027 on the water, with music along the Abu Tig Marina promenade.", "date": "2026-12-31", "venue": "Abu Tig Marina promenade", "area": "Abu Tig Marina", "sourceUrl": "https://www.elgouna.com/", "sourceName": "elgouna.com", "sample": true },
+    { "id": "sample-2027-01-08-music", "category": "events", "title": "Live music night", "summary": "An open-air evening of live bands in Downtown El Gouna.", "date": "2027-01-08", "venue": "Downtown El Gouna", "area": "Downtown", "sourceUrl": "https://www.elgouna.com/", "sourceName": "elgouna.com", "sample": true },
+    { "id": "sample-2027-01-16-kite", "category": "competitions", "title": "Kitesurf freestyle day", "summary": "Riders show their best tricks on the lagoon; spectators welcome on the beach.", "date": "2027-01-16", "endDate": "2027-01-17", "venue": "Mangroovy kite beach", "area": "Mangroovy", "sourceUrl": "https://www.elgouna.com/", "sourceName": "elgouna.com", "sample": true },
+    { "id": "sample-2027-01-23-golf", "category": "competitions", "title": "Weekend golf cup", "summary": "A friendly two-day stroke-play cup for club members and guests.", "date": "2027-01-23", "endDate": "2027-01-24", "venue": "Steigenberger Golf Course", "area": "West Golf", "sourceUrl": "https://www.elgouna.com/", "sourceName": "elgouna.com", "sample": true },
+    { "id": "sample-2027-01-29-beach", "category": "parties", "title": "Sunset beach party", "summary": "DJ sets from sunset into the night at a beach club on the lagoon.", "date": "2027-01-29", "venue": "Beach club", "area": "Mangroovy", "sourceUrl": "https://www.elgouna.com/", "sourceName": "elgouna.com", "sample": true },
+    { "id": "sample-ttd-diving", "category": "things", "title": "Discovery dive on the reef", "summary": "A first dive with an instructor on a shallow Red Sea reef, no experience needed.", "date": "2027-01-10", "venue": "Abu Tig Marina dive centres", "area": "Abu Tig Marina", "sourceUrl": "https://www.elgouna.com/things-to-do", "sourceName": "elgouna.com", "sample": true },
+    { "id": "sample-ttd-safari", "category": "things", "title": "Desert safari at sunset", "summary": "Quad bikes into the Eastern Desert and tea at a Bedouin camp as the sun goes down.", "date": "2027-01-12", "venue": "Pick-up from your home", "area": "El Gouna", "sourceUrl": "https://www.elgouna.com/things-to-do", "sourceName": "elgouna.com", "sample": true },
+    { "id": "sample-2027-02-05-festival", "category": "events", "title": "Food & market weekend", "summary": "Local food stalls, crafts and family activities around Tamr Henna square.", "date": "2027-02-05", "endDate": "2027-02-06", "venue": "Tamr Henna square, Downtown", "area": "Downtown", "sourceUrl": "https://www.elgouna.com/", "sourceName": "elgouna.com", "sample": true }
+  ]
+}

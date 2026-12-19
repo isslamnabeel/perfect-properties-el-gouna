@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F8F4EC" />
+    <title>Perfect Properties — El Gouna Holiday Rentals</title>
+    <meta name="description" content="Handpicked holiday homes in El Gouna on the Red Sea. Real photos, total prices with no surprises and replies on WhatsApp all day." />
+    <link rel="icon" type="image/png" href="/assets/logo-mark.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="preload" as="image" href="/img/sea-m.webp" media="(max-width:700px)" />
+    <link rel="preload" as="image" href="/img/sea.webp" media="(min-width:701px)" />
+    <script>
+      // Set language and direction before first paint (no flash of the wrong direction).
+      (function () {
+        try {
+          var L = ['ar','en','it','fr','de','zh','fi','nl','cs','pl','da','es'];
+          var s = localStorage.getItem('pp-lang');
+          var n = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+          var l = s && L.indexOf(s) > -1 ? s : n.toLowerCase().split('-')[0];
+          if (L.indexOf(l) < 0) l = 'en';
+          document.documentElement.lang = l;
+          document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+          if (localStorage.getItem('pp-theme') === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
