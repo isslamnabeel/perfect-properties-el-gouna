@@ -19,6 +19,11 @@ export interface ChatSession {
   createdAt: string;
   updatedAt: string;
   messages: ChatMessage[];
+  /**
+   * Full Claude API conversation (content blocks incl. thinking and tool calls), append-only so
+   * replayed thinking stays valid. Server-side only; never sent to browsers.
+   */
+  apiMessages?: unknown[];
 }
 
 export interface SplitTripConfig {

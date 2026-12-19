@@ -114,7 +114,7 @@ export function splitTrip(basePrice: number, parties: Party[], rooms: Room[], as
   const sum = shares.reduce((s, x) => s + x.points, 0) || 1;
   let allocated = 0;
   shares.forEach((s) => {
-    s.amount = Math.floor((basePrice * s.points) / sum / 10) * 10;
+    s.amount = Math.floor((basePrice * s.points) / sum / 10 + 1e-9) * 10;
     allocated += s.amount;
   });
   // Rounding remainder goes to the party with the most points, so shares add up to the base price exactly.

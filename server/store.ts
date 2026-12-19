@@ -1,0 +1,65 @@
+/**
+ * Server store: the single source of truth for pricing, availability, bookings, promotions,
+ * notify-me requests, chat transcripts and admin-set split-trip prices.
+ * Default adapter: in memory, snapshotted to DATA_DIR/store.json (good for one small server).
+ * For production, implement `Store` (src/core/store.ts) on a database; nothing else changes.
+ */
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { MemoryStore, type ChatSession, type SplitTripConfig } from '../src/core/store';
+import type { AutoRewardsConfig } from '../src/core/promotions/autoRewards';
+import type { Booking, NotifyRequest, Property } from '../src/core/types';
+import { buildSampleProperties } from '../src/data/properties';
+
+interface Snapshot {
+  properties: Property[];
+  bookings: Booking[];
+  notify: NotifyRequest[];
+  chats: ChatSession[];
+  splits: SplitTripConfig[];
+  promotions: AutoRewardsConfig;
+}
+
+export class FileStore extends MemoryStore {
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  constructor(private file: string | null) {
+    super();
+    const snap = file && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Snapshot) : null;
+    (snap?.properties ?? buildSampleProperties()).forEach((p) => this.props.set(p.id, p));
+    snap?.bookings.forEach((b) => this.bookings.set(b.ref, b));
+    snap?.notify.forEach((n) => this.notify.set(n.id, n));
+    snap?.chats.forEach((c) => this.chats.set(c.id, c));
+    snap?.splits.forEach((s) => this.splits.set(s.propertyId, s));
+    if (snap?.promotions) this.promotions = snap.promotions;
+    this.onChange(() => this.persist());
+  }
+  /** Debounced atomic write. */
+  persist() {
+    if (!this.file) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      const snap: Snapshot = {
+        properties: [...this.props.values()],
+        bookings: [...this.bookings.values()],
+        notify: [...this.notify.values()],
+        chats: [...this.chats.values()],
+        splits: [...this.splits.values()],
+        promotions: this.promotions,
+      };
+      const tmp = this.file + '.tmp';
+      writeFileSync(tmp, JSON.stringify(snap));
+      renameSync(tmp, this.file!);
+    }, 300);
+  }
+  override async saveNotify(n: NotifyRequest) { await super.saveNotify(n); this.persist(); }
+  override async saveChat(s: ChatSession) { await super.saveChat(s); this.persist(); }
+  override async saveSplitTrip(c: SplitTripConfig) { await super.saveSplitTrip(c); this.persist(); }
+  override async saveBooking(b: Booking) { await super.saveBooking(b); this.persist(); }
+}
+
+export function createStore() {
+  const dir = process.env.DATA_DIR ?? 'data/runtime';
+  if (process.env.STORE === 'memory') return new FileStore(null);
+  mkdirSync(dir, { recursive: true });
+  return new FileStore(join(dir, 'store.json'));
+}
