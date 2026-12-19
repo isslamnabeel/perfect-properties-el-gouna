@@ -117,3 +117,17 @@ describe('events feed contract', () => {
     expect(loadEvents('2026-12-01').length).toBeGreaterThan(0);
   });
 });
+
+describe('booking requests', () => {
+  it('a request does not block nights until confirmed', async () => {
+    const store = new MemoryStore(props());
+    const svc = createService(store, () => TODAY);
+    const guest = { name: 'A', email: 'a@example.com', phone: '1' };
+    const b = await svc.createBooking({ propertyId: 'p2', checkIn: addDays(TODAY, 30), checkOut: addDays(TODAY, 32), guests: 2, guest });
+    expect(b.status).toBe('preview');
+    expect((await svc.availability('p2')).blockedDates).not.toContain(addDays(TODAY, 30));
+    await svc.confirmBooking(b.ref);
+    expect((await svc.availability('p2')).blockedDates).toContain(addDays(TODAY, 30));
+    expect((await svc.listBookings('confirmed')).map((x) => x.ref)).toContain(b.ref);
+  });
+});

@@ -103,6 +103,8 @@ export function createApp(store: Store) {
     if (!(isPartner(c) || isAdmin(c)) && c.req.query('email')?.toLowerCase() !== b.guest.email.toLowerCase()) return c.json({ error: 'Not found', code: 'not_found' }, 404);
     return c.json(b);
   });
+  app.post('/api/v1/bookings/:ref/confirm', async (c) => partnerOnly(c) ?? c.json(await svc.confirmBooking(c.req.param('ref'))));
+  app.get('/api/admin/bookings', async (c) => adminOnly(c) ?? c.json({ data: await svc.listBookings((c.req.query('status') as never) || undefined) }));
   app.post('/api/v1/bookings/:ref/cancel', async (c) => partnerOnly(c) ?? c.json(await svc.cancelBooking(c.req.param('ref'))));
   app.post('/api/v1/inquiries', async (c) => {
     const b = await body<{ name: string; contact: string; message: string }>(c);

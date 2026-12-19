@@ -79,7 +79,7 @@ export function createService(store: Store, clock: () => ISODate = () => cairoTo
       return { propertyId: pid, from: f, to: t, blockedDates: p.blockedDates.filter((d) => d >= f && d < t), unbookedDates: p.unbookedDates, lastSyncedAt: p.lastSyncedAt };
     },
 
-    async quote(pid: string, checkIn: ISODate, checkOut: ISODate, guestEmail?: string): Promise<Quote & { freeCancelUntil: ISODate; available: boolean }> {
+    async quote(pid: string, checkIn: ISODate, checkOut: ISODate, guestEmail?: string): Promise<Quote & { freeCancelUntil: ISODate | null; available: boolean }> {
       checkStay(checkIn, checkOut);
       const p = await requireProperty(pid);
       const promotions = await store.getPromotions();
@@ -92,7 +92,8 @@ export function createService(store: Store, clock: () => ISODate = () => cairoTo
         }
       }
       const q = quote(p, checkIn, checkOut, { today: clock(), promotions, loyaltyCredit });
-      return { ...q, freeCancelUntil: freeCancelUntil(p, checkIn), available: isFree(p, checkIn, checkOut) };
+      const cx = freeCancelUntil(p, checkIn);
+      return { ...q, freeCancelUntil: cx >= clock() ? cx : null, available: isFree(p, checkIn, checkOut) };
     },
 
     async createBooking(req: BookingRequest): Promise<Booking> {
@@ -128,6 +129,27 @@ export function createService(store: Store, clock: () => ISODate = () => cairoTo
 
     async getBooking(ref: string) {
       return store.getBooking(ref);
+    },
+
+    async listBookings(status?: Booking['status']) {
+      const all = await store.listBookings();
+      return all.filter((b) => !status || b.status === status).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    /** Team or channel manager accepts a booking request: blocks its nights everywhere. */
+    async confirmBooking(ref: string) {
+      const b = await store.getBooking(ref);
+      if (!b) throw new ServiceError('not_found', `No booking ${ref}`);
+      if (b.status === 'confirmed') return b;
+      if (b.status === 'cancelled') throw new ServiceError('invalid', 'This booking was cancelled');
+      const p = await requireProperty(b.propertyId);
+      if (!isFree(p, b.checkIn, b.checkOut)) throw new ServiceError('unavailable', 'These dates are no longer free');
+      const updated: Booking = { ...b, status: 'confirmed' };
+      await store.saveBooking(updated);
+      await store.saveProperty({ ...p, blockedDates: mergeBlocked(p.blockedDates, nightsOf(b.checkIn, b.checkOut)) });
+      store.emit({ type: 'availability.updated', propertyId: p.id });
+      store.emit({ type: 'booking.confirmed', ref, propertyId: p.id });
+      return updated;
     },
 
     async cancelBooking(ref: string) {

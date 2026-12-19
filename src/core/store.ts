@@ -40,6 +40,7 @@ export type ChangeEvent =
   | { type: 'availability.updated'; propertyId: string }
   | { type: 'rates.updated'; propertyId: string }
   | { type: 'booking.created'; ref: string; propertyId: string }
+  | { type: 'booking.confirmed'; ref: string; propertyId: string }
   | { type: 'booking.cancelled'; ref: string; propertyId: string }
   | { type: 'promotions.updated' };
 

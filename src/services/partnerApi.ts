@@ -55,7 +55,7 @@ export interface QuoteRequest {
   guestEmail?: string;
 }
 
-export type QuoteResponse = Quote & { freeCancelUntil: ISODate; available: boolean };
+export type QuoteResponse = Quote & { freeCancelUntil: ISODate | null; available: boolean };
 
 export interface AvailabilityResponse {
   propertyId: string;
@@ -109,7 +109,7 @@ export interface FiltersResponse {
   budget: { min: number; max: number; step: number; currency: 'EGP' };
 }
 
-export type WebhookEvent = 'property.updated' | 'availability.updated' | 'rates.updated' | 'booking.created' | 'booking.cancelled' | 'promotions.updated';
+export type WebhookEvent = 'property.updated' | 'availability.updated' | 'rates.updated' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'promotions.updated';
 
 export interface WebhookSubscription {
   id: string;
@@ -183,6 +183,9 @@ export class PartnerApiClient {
   }
   quote(req: QuoteRequest) { return this.call<QuoteResponse>(ROUTES.quote, { method: 'POST', body: JSON.stringify(req) }); }
   createBooking(req: BookingRequest) { return this.call<Booking>(ROUTES.bookings, { method: 'POST', body: JSON.stringify(req) }); }
+  confirmBooking(ref: string) { return this.call<Booking>(`${ROUTES.booking(ref)}/confirm`, { method: 'POST' }); }
+  cancelBooking(ref: string) { return this.call<Booking>(`${ROUTES.booking(ref)}/cancel`, { method: 'POST' }); }
+  setAvailability(id: string, body: { block?: ISODate[]; unblock?: ISODate[] }) { return this.call<AvailabilityResponse>(ROUTES.availability(id), { method: 'PUT', body: JSON.stringify(body) }); }
   inquiry(body: InquiryBody) { return this.call<{ id: string }>(ROUTES.inquiries, { method: 'POST', body: JSON.stringify(body) }); }
   setRates(id: string, body: RatesUpdate) { return this.call<Property>(ROUTES.rates(id), { method: 'PUT', body: JSON.stringify(body) }); }
   subscribe(url: string, events: WebhookEvent[], secret?: string) { return this.call<WebhookSubscription>(ROUTES.webhooks, { method: 'POST', body: JSON.stringify({ url, events, secret }) }); }
