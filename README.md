@@ -4,7 +4,7 @@ Production web app for holiday homes in El Gouna, Red Sea: search, property tour
 Auto Rewards promotions, Split the Trip, an El Gouna events feed and a Claude concierge, in 12 languages.
 
 - **Web:** Vite + React 19 + TypeScript, plain CSS taken from the approved homepage mockup (the look is fixed; see `AGENTS.md`).
-- **API:** Hono on Node, decoupled from the web so the future Expo app, channel managers and partners use the same endpoints.
+- **API:** Hono (Cloudflare Workers + D1, or Node), decoupled from the web so the future Expo app, channel managers and partners use the same endpoints.
 - **Core:** framework-free TypeScript in `src/core` (pricing, availability, promotions, split-trip, bookings). The web, the API and a future mobile app all run the same code, so there is one source of truth for prices, availability and bookings.
 
 ## Quick start
@@ -20,18 +20,48 @@ npm run dev                  # web on http://localhost:5173, API on http://local
 | `npm run dev` | Web + API together, with reload |
 | `npm run dev:web` / `npm run dev:api` | One side only |
 | `npm run build` | Type-check and build the web into `dist/` |
-| `npm run start:api` | Run the API; it also serves `dist/` with SPA fallback, so one process hosts the whole site |
+| `npm run start:api` | Run the API on Node; it also serves `dist/` with SPA fallback, so one process hosts the whole site |
+| `npm run cf:check` / `cf:dev` / `cf:deploy` | Cloudflare: bundle check, local Worker with D1, deploy |
 | `npm test` | Vitest: pricing, Auto Rewards window, iCal round trip, split-the-trip sums, all 12 locales |
 | `npm run typecheck` | TypeScript only |
 
 The web also works as a static site with no API: `src/services/apiClient.ts` falls back to running the core service in the browser on the sample data. Use that for design previews only; real bookings need the API.
 
-## Deploy
+## Deploy on Cloudflare (free plan)
+
+The whole site runs as one Cloudflare Worker: the built web app is served as static assets (with SPA fallback), `/api/*`
+runs the same Hono app as Node (`server/worker.ts`), data lives in a D1 database (`server/d1.ts`; tables are created on
+the first request, the sample homes are loaded into an empty database), and a cron pulls Airbnb / Booking.com iCal feeds
+every 30 minutes. Everything fits the free plan to start (bundle about 270 KB gzipped).
+
+**One-time setup in the Cloudflare dashboard**
+
+1. Create a free Cloudflare account.
+2. **Storage & Databases → D1 → Create database**, name it `perfect-properties`, and copy its **Database ID** into
+   `wrangler.jsonc` (`d1_databases[0].database_id`), then commit.
+   (CLI alternative: `npx wrangler login`, `npm run cf:db:create`.)
+3. **Workers & Pages → Create → Import a repository** → connect GitHub and allow Cloudflare access to
+   `perfect-properties-el-gouna` → build command `npm run build`, deploy command `npx wrangler deploy`.
+   Every push to `main` deploys again. The site is then live at `perfect-properties.<account>.workers.dev`.
+4. **Worker → Settings → Variables and Secrets:** add `ADMIN_TOKEN` and `PARTNER_API_KEYS` as secrets
+   (later `ANTHROPIC_API_KEY`, `PROVIDERS_JSON`, `RESEND_API_KEY`, `MAIL_FROM`, `TWILIO_*`).
+   Under **Build → Variables**, add `VITE_WA_NUMBER` (it is baked into the web build).
+
+**Own domain (registered at Hostinger)**
+
+5. In Cloudflare, **Add a domain** and pick the Free plan. Cloudflare copies the current DNS records: check that
+   the mail (MX) records are there if the domain has email at Hostinger.
+6. At Hostinger, replace the domain's **nameservers** with the two Cloudflare shows. Activation can take up to a day.
+7. **Worker → Settings → Domains & Routes → Add → Custom domain**, enter the domain (and `www` if wanted).
+
+Local checks: `npm run cf:check` (builds and bundles without deploying), `npm run cf:dev` (runs the Worker with a local D1).
+
+## Deploy on a Node server (alternative)
 
 One Node 20+ process is enough: `npm ci && npm run build && npm run start:api` behind HTTPS (Render, Fly, Railway, a VPS). Set `PORT`, `ADMIN_TOKEN`, `PARTNER_API_KEYS` and `DATA_DIR` on a persistent disk.
-To host the web on a CDN (Vercel, Cloudflare Pages) and the API elsewhere, build with `VITE_API_BASE=https://api.example.com` and set `CORS_ORIGINS` on the API.
+To host the web on a CDN and the API elsewhere, build with `VITE_API_BASE=https://api.example.com` and set `CORS_ORIGINS` on the API.
 
-Storage is a JSON snapshot (`STORE=file`, `DATA_DIR/store.json`). It is behind the `Store` interface in `src/core/store.ts`; swap in Postgres/SQLite by implementing that interface, nothing else changes.
+Storage on Node is a JSON snapshot (`STORE=file`, `DATA_DIR/store.json`). Both it and D1 sit behind the `Store` interface in `src/core/store.ts`; another database only needs that interface.
 
 ## Environment
 

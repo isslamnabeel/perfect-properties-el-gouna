@@ -15,7 +15,12 @@
     "preview": "vite preview",
     "start:api": "tsx server/node.ts",
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:check": "npm run build && wrangler deploy --dry-run --outdir .wrangler/dry",
+    "cf:db:create": "wrangler d1 create perfect-properties",
+    "cf:db:migrate": "wrangler d1 migrations apply perfect-properties --remote",
+    "cf:deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
@@ -34,6 +39,7 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
   }
 }

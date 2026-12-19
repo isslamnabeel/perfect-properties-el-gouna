@@ -16,11 +16,11 @@ import { loadEvents } from '../src/services/eventsFeed';
 import { generateIcs, syncProperty } from '../src/services/icalSync';
 import { langFromAcceptLanguage } from '../src/i18n/detect';
 import type { ChatRequest, FiltersResponse, WebhookEvent } from '../src/services/partnerApi';
-import { Analytics } from './analytics';
+import { Analytics, type AnalyticsBackend } from './analytics';
 import { createChatbot } from './chatbot';
 import { defaultTransports, dispatchAddOns, loadProviders } from './dispatch';
 import { openapi } from './openapi';
-import { Webhooks } from './webhooks';
+import { Webhooks, type Defer, type WebhookRepo } from './webhooks';
 
 const keys = () => (process.env.PARTNER_API_KEYS ?? '').split(',').map((k) => k.trim()).filter(Boolean);
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -28,10 +28,40 @@ const bearer = (c: Context) => (c.req.header('authorization') ?? '').replace(/^B
 const isPartner = (c: Context) => keys().some((k) => same(k, bearer(c)));
 const isAdmin = (c: Context) => !!process.env.ADMIN_TOKEN && same(process.env.ADMIN_TOKEN, bearer(c));
 
-export function createApp(store: Store) {
+export interface AppOptions {
+  /** Where webhook subscriptions live (default: memory). */
+  webhookRepo?: WebhookRepo;
+  /** Analytics backend (default: in-memory aggregates + NDJSON file). */
+  analytics?: AnalyticsBackend;
+  /** Keep background work (webhooks, provider dispatch) alive after the response. */
+  defer?: Defer;
+}
+
+/** Pull every property's Airbnb / Booking.com iCal feed and merge it with direct bookings. */
+export async function syncAllIcal(store: Store) {
+  const results = [];
+  const promo = await store.getPromotions();
+  const bookings = await store.listBookings();
+  for (const p of await store.listProperties()) {
+    if (!p.airbnbIcalUrl && !p.bookingComIcalUrl) continue;
+    const direct = bookings.filter((b) => b.propertyId === p.id && b.status === 'confirmed').flatMap((b) => {
+      const out: string[] = [];
+      for (let d = b.checkIn; d < b.checkOut; d = new Date(Date.parse(d + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10)) out.push(d);
+      return out;
+    });
+    const r = await syncProperty(p, direct, fetch, { windowDays: promo.windowDays });
+    await store.saveProperty({ ...p, blockedDates: r.blockedDates, unbookedDates: r.unbookedDates, lastSyncedAt: r.lastSyncedAt });
+    store.emit({ type: 'availability.updated', propertyId: p.id });
+    results.push(r);
+  }
+  return results;
+}
+
+export function createApp(store: Store, opts: AppOptions = {}) {
+  const defer: Defer = opts.defer ?? ((p) => void p);
   const svc = createService(store);
-  const hooks = new Webhooks(store);
-  const analytics = new Analytics();
+  const hooks = new Webhooks(store, opts.webhookRepo, defer);
+  const analytics = opts.analytics ?? new Analytics();
   const chat = createChatbot(store, svc);
   const providers = loadProviders();
   const transports = defaultTransports();
@@ -92,7 +122,7 @@ export function createApp(store: Store) {
     const booking = await svc.createBooking({ ...b, status: trusted && b.status === 'confirmed' ? 'confirmed' : 'preview', source: trusted ? b.source ?? 'partner' : b.source === 'chat' || b.source === 'whatsapp' ? b.source : 'web' });
     if (booking.addOns.length) {
       const p = (await svc.getProperty(booking.propertyId))!;
-      void dispatchAddOns(booking, p, providers, transports).then((r) => r.some((x) => !x.ok) && console.warn('[dispatch]', r));
+      defer(dispatchAddOns(booking, p, providers, transports).then((r) => r.some((x) => !x.ok) && console.warn('[dispatch]', r)));
     }
     return c.json(booking, 201);
   });
@@ -149,20 +179,7 @@ export function createApp(store: Store) {
   app.post('/api/ical/sync', async (c) => {
     const denied = partnerOnly(c);
     if (denied) return denied;
-    const results = [];
-    const promo = await store.getPromotions();
-    for (const p of await store.listProperties()) {
-      if (!p.airbnbIcalUrl && !p.bookingComIcalUrl) continue;
-      const direct = (await store.listBookings()).filter((b) => b.propertyId === p.id && b.status === 'confirmed').flatMap((b) => {
-        const out: string[] = [];
-        for (let d = b.checkIn; d < b.checkOut; d = new Date(Date.parse(d + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10)) out.push(d);
-        return out;
-      });
-      const r = await syncProperty(p, direct, fetch, { windowDays: promo.windowDays });
-      await store.saveProperty({ ...p, blockedDates: r.blockedDates, unbookedDates: r.unbookedDates, lastSyncedAt: r.lastSyncedAt });
-      store.emit({ type: 'availability.updated', propertyId: p.id });
-      results.push(r);
-    }
+    const results = await syncAllIcal(store);
     return c.json({ synced: results.length, results });
   });
   app.put('/api/v1/properties/:id/ical', async (c) => {
@@ -179,14 +196,14 @@ export function createApp(store: Store) {
   });
 
   /* ---- webhooks (channel managers, partners) ---- */
-  app.get('/api/v1/webhooks', (c) => partnerOnly(c) ?? c.json({ data: hooks.list() }));
+  app.get('/api/v1/webhooks', async (c) => partnerOnly(c) ?? c.json({ data: await hooks.list() }));
   app.post('/api/v1/webhooks', async (c) => {
     const denied = partnerOnly(c);
     if (denied) return denied;
     const b = await body<{ url: string; events: WebhookEvent[]; secret?: string }>(c);
-    try { const { secret: _s, ...sub } = hooks.add(b.url, b.events ?? [], b.secret); void _s; return c.json(sub, 201); } catch (e) { throw new ServiceError('invalid', (e as Error).message); }
+    try { const { secret: _s, ...sub } = await hooks.add(b.url, b.events ?? [], b.secret); void _s; return c.json(sub, 201); } catch (e) { throw new ServiceError('invalid', (e as Error).message); }
   });
-  app.delete('/api/v1/webhooks/:id', (c) => partnerOnly(c) ?? c.json({ deleted: hooks.remove(c.req.param('id')) }));
+  app.delete('/api/v1/webhooks/:id', async (c) => partnerOnly(c) ?? c.json({ deleted: await hooks.remove(c.req.param('id')) }));
 
   /* ---- AI concierge ---- */
   app.post('/api/chat', async (c) => {
@@ -204,7 +221,7 @@ export function createApp(store: Store) {
     const n = await analytics.ingest((b.events ?? []) as never[], { country, entry: b.entry ?? null });
     return c.json({ ok: true, n });
   });
-  app.get('/api/admin/analytics', (c) => adminOnly(c) ?? c.json(analytics.summary()));
+  app.get('/api/admin/analytics', async (c) => adminOnly(c) ?? c.json(await analytics.summary()));
 
   app.all('/api/*', (c) => c.json({ error: 'Not found', code: 'not_found' }, 404));
   return app;

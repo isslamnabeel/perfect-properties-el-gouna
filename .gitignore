@@ -6,3 +6,5 @@ dist
 data/runtime
 *.log
 .DS_Store
+.wrangler
+*.tsbuildinfo
