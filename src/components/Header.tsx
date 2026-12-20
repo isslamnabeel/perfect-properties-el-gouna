@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useApp, waLink, type Currency } from '../app/state';
-import { Link, navigate } from '../app/router';
-import { prefersReducedMotion, useTheme } from '../hooks/useTheme';
+import { Link } from '../app/router';
+import { useTheme } from '../hooks/useTheme';
 import { useSound } from '../hooks/useSound';
 import { LANGS, isLang, useI18n } from '../i18n';
-import { HOT } from '../data/properties';
-import { Ico, StarfishSvg } from './Icons';
+import { Ico } from './Icons';
 import { Sheet } from './Sheet';
 
 const NAV: [string, Parameters<ReturnType<typeof useI18n>['t']>[0]][] = [
@@ -23,7 +22,6 @@ export function Header() {
   const { muted, seaOn, toggleMute, toggleSea } = useSound();
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [spin, setSpin] = useState(false);
 
   useEffect(() => {
     const f = () => setScrolled(scrollY > 8);
@@ -31,12 +29,6 @@ export function Header() {
     addEventListener('scroll', f, { passive: true });
     return () => removeEventListener('scroll', f);
   }, []);
-
-  /** Boxless 3D starfish: spins, then opens the El Gouna top pick. */
-  const explore = () => {
-    setSpin(true);
-    setTimeout(() => { setSpin(false); navigate(`/stay/${HOT[0].id}`); }, prefersReducedMotion() ? 0 : 520);
-  };
 
   const langSel = (
     <select className="tsel langSel" value={lang} aria-label={t('lang_label')} onChange={(e) => isLang(e.target.value) && setLang(e.target.value)}>
@@ -67,10 +59,6 @@ export function Header() {
             </select>
           </label>
           <span className="dsk">{themeBtn}</span>
-          <button type="button" className={`sfb${spin ? ' spin' : ''}`} id="sfBtn" aria-label={t('sf_label')} onClick={explore}>
-            <StarfishSvg />
-            <span>{t('sf_txt')}</span>
-          </button>
           <span className="dsk">{muteBtn}</span>
           <span className="dsk">{waveBtn}</span>
           <a className="ibtn wa" href={waLink(t('wa_gen'))} target="_blank" rel="noopener" aria-label={t('wa_label')}><Ico id="wa" /></a>
