@@ -47,12 +47,13 @@ every 30 minutes. Everything fits the free plan to start (bundle about 270 KB gz
    (later `ANTHROPIC_API_KEY`, `PROVIDERS_JSON`, `RESEND_API_KEY`, `MAIL_FROM`, `TWILIO_*`).
    Under **Build → Variables**, add `VITE_WA_NUMBER` (it is baked into the web build).
 
-**Own domain (registered at Hostinger)**
+**Own domain: perfectproperties.net**
 
-5. In Cloudflare, **Add a domain** and pick the Free plan. Cloudflare copies the current DNS records: check that
-   the mail (MX) records are there if the domain has email at Hostinger.
-6. At Hostinger, replace the domain's **nameservers** with the two Cloudflare shows. Activation can take up to a day.
-7. **Worker → Settings → Domains & Routes → Add → Custom domain**, enter the domain (and `www` if wanted).
+5. The domain is already active on Cloudflare (nameservers moved from Hostinger). Do the steps above in **the same
+   Cloudflare account that holds the domain**.
+6. `wrangler.jsonc` already lists `perfectproperties.net` and `www.perfectproperties.net` as custom domains, so the deploy
+   attaches them. Before the first deploy, in **DNS → Records**, delete old A / AAAA / CNAME records for the root (`@`)
+   and `www` (for example ones copied from Hostinger's parking page); keep mail records (MX, TXT).
 
 Local checks: `npm run cf:check` (builds and bundles without deploying), `npm run cf:dev` (runs the Worker with a local D1).
 

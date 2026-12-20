@@ -21,6 +21,12 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Serve the site on the domain once it deploys (the domain is already on this Cloudflare account).
+  // Before the first deploy, delete any old A / AAAA / CNAME DNS records for the root and www.
+  "routes": [
+    { "pattern": "perfectproperties.net", "custom_domain": true },
+    { "pattern": "www.perfectproperties.net", "custom_domain": true }
+  ],
   "triggers": { "crons": ["*/30 * * * *"] },
   "vars": { "STORE": "d1", "CHAT_MODEL": "claude-opus-5-5" },
   "observability": { "enabled": true }

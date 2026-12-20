@@ -8,3 +8,4 @@ data/runtime
 .DS_Store
 .wrangler
 *.tsbuildinfo
+.dev.vars
