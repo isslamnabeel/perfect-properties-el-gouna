@@ -186,37 +186,3 @@ html[dir=rtl] .chath{padding:14px 16px 12px 60px}
 
 .brkw .brk{border:0;padding:0;margin:4px 0}
 body:has(.bkbar) .ft{padding-bottom:110px}
-
-/* ===== Steppers (Guests / Bedrooms / Bathrooms): the +/- keys take the same look as the value pill
-   next to them ("2 guests", "Any"): white, thick and raised on the same soft shadow. Every part fits
-   its box at any width. ===== */
-.gstep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
-.gstep output{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gstep button,html.dark .gstep button{background:#fff;color:#0B6E78;border:0;box-shadow:none;filter:drop-shadow(0 5px 0 rgba(158,59,8,.35)) drop-shadow(0 8px 10px rgba(4,38,58,.28));transition:transform .12s,filter .12s}
-html.dark .gstep button{background:#173A45;color:#38C6D6}
-.gstep button .ico,html.dark .gstep button .ico{color:currentColor;stroke-width:2.8;filter:none}
-.gstep button:hover:not(:disabled){transform:translateY(-1px)}
-.gstep button:active:not(:disabled){transform:translateY(4px);box-shadow:none;filter:drop-shadow(0 1px 0 rgba(158,59,8,.35)) drop-shadow(0 3px 5px rgba(4,38,58,.22))}
-.gstep button:disabled{opacity:1;color:#A9C3C7;box-shadow:none}
-html.dark .gstep button:disabled{color:#5B7A80}
-@media (prefers-reduced-motion:reduce){.gstep button{transition:none}}
-
-/* Desktop and iPad landscape: every field box is the same height, so all labels sit on one line */
-@media (min-width:1024px){
-  .gsc{align-items:end}
-  .gsc .f>.gbox,.gsc .f>.gstep{height:50px;min-height:50px;box-sizing:border-box}
-  .gsc .gstep{padding:4px 5px 9px;gap:5px}
-  .gsc .gstep button,html.dark .gsc .gstep button{width:31px;height:34px;border-radius:10px}
-  .gsc .gstep output{min-height:34px;padding:0 3px;border-radius:10px}
-  .gsc .f>.gbox{padding:0 14px}
-  .gsc .f>.gbox>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-}
-
-/* ===== Search fields (Area, Dates, Guests, Bedrooms, Bathrooms, Deep Filter) take the Quick filter
-   chip look: white, no border, the same soft sand-edge shadow underneath ===== */
-.gsc .gbox,.gsc .gstep{background:#fff;border:0;border-radius:14px;box-shadow:0 7px 0 #cdbfa9,0 12px 14px rgba(4,38,58,.20);margin-bottom:8px}
-html.dark .gsc .gbox,html.dark .gsc .gstep{background:#173A45;box-shadow:0 7px 0 #0a1a20,0 12px 14px rgba(0,0,0,.35)}
-.gsc .gstep output,.gsc .gstep button,html.dark .gsc .gstep button{background:#fff}
-html.dark .gsc .gstep output,html.dark .gsc .gstep button{background:#12303A}
-.gsc .gdeep[aria-expanded=true]{box-shadow:0 7px 0 #cdbfa9,0 12px 14px rgba(4,38,58,.20)}
-@media (min-width:1024px){.gsc{padding-bottom:20px}.gsc .sgo{margin-bottom:10px}}
