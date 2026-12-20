@@ -186,3 +186,25 @@ html[dir=rtl] .chath{padding:14px 16px 12px 60px}
 
 .brkw .brk{border:0;padding:0;margin:4px 0}
 body:has(.bkbar) .ft{padding-bottom:110px}
+
+.heroExplore {
+  align-self: center;
+  margin-top: clamp(16px, 3vh, 32px);
+  gap: 6px;
+  font-size: 17px;
+  cursor: pointer;
+}
+.heroExplore svg {
+  width: clamp(58px, 6vw, 76px);
+  height: auto;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 3px 0 rgba(158,59,8,.35)) drop-shadow(0 5px 8px rgba(4,38,58,.25));
+}
+.heroExplore span { text-shadow: 0 1px 4px rgba(255,255,255,.6); }
+.heroExplore:focus-visible { outline: 3px solid currentColor; outline-offset: 5px; border-radius: 12px; }
+html.dark .heroExplore { color: var(--bg); }
+@media (prefers-reduced-motion: no-preference) {
+  .heroExplore svg { animation: exploreTurn 14s linear infinite; }
+  .heroExplore:focus-visible svg { animation-play-state: paused; }
+}
+@keyframes exploreTurn { to { transform: rotate(360deg); } }
