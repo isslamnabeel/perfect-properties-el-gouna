@@ -50,7 +50,7 @@ html.dark .chip[aria-pressed=true]{background:var(--link);border-color:var(--lin
 .pv{background:var(--soft);color:var(--sub);font-size:13px;text-align:center;padding:6px 44px;position:relative}
 .pv button{position:absolute;inset-inline-end:4px;top:50%;translate:0 -50%;width:36px;height:36px;border:0;background:none;color:var(--sub)}
 .hd{position:sticky;top:0;z-index:40;background:var(--bg);transition:box-shadow .25s}
-.hd.sc{box-shadow:0 1px 0 var(--line)}
+.hd.stuck{box-shadow:0 1px 0 var(--line)}
 .hdw{display:flex;align-items:center;gap:18px;height:72px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
 .brand .mk{height:38px;width:auto}

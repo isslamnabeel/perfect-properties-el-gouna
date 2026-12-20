@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { Sprite } from './components/Icons';
 import { Toast } from './components/Sheet';
 import { ChatWidget } from './components/ChatWidget';
+import { DroneJourney } from './components/DroneJourney';
 import { Home } from './pages/Home';
 import { pageView } from './services/analytics';
 
@@ -19,7 +20,12 @@ const ChatPage = lazy(() => import('./pages/ChatPage'));
 export function App() {
   const { path } = useLocation();
   const { toastMsg } = useApp();
+  const home = path === '/';
   useEffect(() => { pageView(); }, [path]);
+  useEffect(() => {
+    document.body.classList.toggle('pp-home', home);
+    return () => document.body.classList.remove('pp-home');
+  }, [home]);
 
   // /chat is the standalone route for WhatsApp's in-app browser: brand bar + chat only.
   if (path === '/chat') {
@@ -42,6 +48,7 @@ export function App() {
   return (
     <>
       <Sprite />
+      {home && <DroneJourney />}
       <Header />
       <main id="main">
         <Suspense fallback={<div className="wrap pageload" aria-busy="true" />}>{page}</Suspense>
