@@ -37,9 +37,8 @@ every 30 minutes. Everything fits the free plan to start (bundle about 270 KB gz
 **One-time setup in the Cloudflare dashboard**
 
 1. Create a free Cloudflare account.
-2. **Storage & Databases → D1 → Create database**, name it `perfect-properties`, and copy its **Database ID** into
-   `wrangler.jsonc` (`d1_databases[0].database_id`), then commit.
-   (CLI alternative: `npx wrangler login`, `npm run cf:db:create`.)
+2. Nothing to do for the database: `wrangler.jsonc` names the D1 database `perfect-properties` without an id, so the
+   first deploy creates it in the account (or binds the existing one with that name), and the Worker creates its tables.
 3. **Workers & Pages → Create → Import a repository** → connect GitHub and allow Cloudflare access to
    `perfect-properties-el-gouna` → build command `npm run build`, deploy command `npx wrangler deploy`.
    Every push to `main` deploys again. The site is then live at `perfect-properties.<account>.workers.dev`.

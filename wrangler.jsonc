@@ -16,8 +16,8 @@
     {
       "binding": "DB",
       "database_name": "perfect-properties",
-      // Replace with the id printed by: npx wrangler d1 create perfect-properties
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // No database_id on purpose: `wrangler deploy` (Workers Builds included) finds the D1 database
+      // with this name in the account, or creates it on the first deploy, and binds it.
       "migrations_dir": "migrations"
     }
   ],
