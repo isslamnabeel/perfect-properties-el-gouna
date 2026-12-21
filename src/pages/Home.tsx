@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Events } from '../components/Events';
 import { Homes } from '../components/Homes';
 import { HotProperties } from '../components/HotProperties';
@@ -14,18 +14,56 @@ const toHomes = () => document.getElementById('homes')?.scrollIntoView({ behavio
  * Homepage, EXACT section order from the brief:
  *  1 Header (App) · 2 Hot Properties (above the search card) · 3 Search card · 4 Quick filters
  *  5 Explore by Neighborhood · 6 Available Homes · 7 What's Happening in El Gouna
- * The El Gouna sea with its light wave onto the sand stays at the top (no video), as in the mockup.
+ * The Hero is a full-bleed looping beach video (muted, inline) with a first-frame poster.
  */
 export function Home() {
   const { t } = useI18n();
+  const videoRef = useRef<HTMLVideoElement>(null);
+
   useEffect(() => {
     const id = location.hash.slice(1);
     if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 50);
   }, []);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    // iOS Safari only autoplays muted inline video; set the properties as well as the attributes.
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    if (prefersReducedMotion()) {
+      v.pause();
+      v.removeAttribute('autoplay');
+      return;
+    }
+    const play = () => { void v.play().catch(() => { /* poster stays visible if autoplay is blocked */ }); };
+    play();
+    const onVis = () => { if (document.hidden) v.pause(); else play(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
   return (
     <>
       <section className="hero sea" id="top" aria-labelledby="heroT">
-        <div className="foam" aria-hidden="true" />
+        <video
+          ref={videoRef}
+          className="hero-vid"
+          autoPlay
+          muted
+          loop
+          playsInline
+          poster="/assets/hero-bg-poster.webp"
+          preload="auto"
+          aria-hidden="true"
+          disablePictureInPicture
+          disableRemotePlayback
+        >
+          <source src="/assets/hero-bg.webm" type="video/webm" />
+          <source src="/assets/hero-bg.mp4" type="video/mp4" />
+        </video>
+        <div className="scrim" aria-hidden="true" />
         <div className="wrap hc">
           <h1 id="heroT">{t('hero_t')}</h1>
           <p>{t('hero_s')}</p>
