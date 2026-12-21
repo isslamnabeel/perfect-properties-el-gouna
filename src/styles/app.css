@@ -17,39 +17,45 @@
 /* Header "scrolled" must not reuse .sc: that class is the Hot Properties card (aspect-ratio 1). */
 .hd.scrolled{box-shadow:0 1px 0 var(--line)}
 
-/* Full-bleed Hero beach video. The clip stays in the Hero and feathers into the page sand. */
-.hero.sea{background:var(--bg) url(/assets/perfect-properties-poster.webp) center 42%/cover no-repeat}
+/* Full-bleed Hero beach video. The media fades to transparent so the page sand shows through. */
+.hero.sea{background:transparent}
+.hero.sea::before{
+  content:"";
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:url(/assets/perfect-properties-poster.webp) center 42%/cover no-repeat;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.88) 66%,rgba(0,0,0,.52) 78%,rgba(0,0,0,.18) 90%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.88) 66%,rgba(0,0,0,.52) 78%,rgba(0,0,0,.18) 90%,transparent 100%);
+}
 .hero.sea .hero-vid{
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;object-position:center 42%;
   pointer-events:none;z-index:0;
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 62%,rgba(0,0,0,.72) 78%,rgba(0,0,0,.28) 92%,transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 0%,#000 62%,rgba(0,0,0,.72) 78%,rgba(0,0,0,.28) 92%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.88) 66%,rgba(0,0,0,.52) 78%,rgba(0,0,0,.18) 90%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.88) 66%,rgba(0,0,0,.52) 78%,rgba(0,0,0,.18) 90%,transparent 100%);
 }
 .hero.sea .scrim{
   position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(5,26,32,.34) 0%,rgba(5,26,32,.14) 38%,rgba(5,26,32,.04) 58%,transparent 74%);
-}
-.hero.sea::after{
-  content:"";
-  position:absolute;left:0;right:0;bottom:0;height:34%;
-  z-index:1;pointer-events:none;
-  background:linear-gradient(to bottom,rgba(248,244,236,0) 0%,rgba(248,244,236,.42) 58%,var(--bg) 100%);
+  background:linear-gradient(180deg,rgba(5,26,32,.34) 0%,rgba(5,26,32,.14) 38%,rgba(5,26,32,.04) 58%,transparent 72%);
 }
 .hero.sea .hc{z-index:2}
 @media (max-width:700px){
   /* A shorter Hero keeps the 720p clip closer to its native scale on a tall phone screen. */
-  .hero.sea{height:clamp(430px,58vh,500px);background-position:center 40%}
+  .hero.sea{height:clamp(430px,58vh,500px);background-image:none}
+  .hero.sea::before{background-position:center 40%}
   .hero.sea .hero-vid{
     object-position:center 40%;
-    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 58%,rgba(0,0,0,.7) 76%,rgba(0,0,0,.26) 92%,transparent 100%);
-    mask-image:linear-gradient(to bottom,#000 0%,#000 58%,rgba(0,0,0,.7) 76%,rgba(0,0,0,.26) 92%,transparent 100%);
+    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.86) 64%,rgba(0,0,0,.48) 78%,rgba(0,0,0,.16) 90%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.86) 64%,rgba(0,0,0,.48) 78%,rgba(0,0,0,.16) 90%,transparent 100%);
+  }
+  .hero.sea::before{
+    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.86) 64%,rgba(0,0,0,.48) 78%,rgba(0,0,0,.16) 90%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.86) 64%,rgba(0,0,0,.48) 78%,rgba(0,0,0,.16) 90%,transparent 100%);
   }
   .hero.sea .hc{padding-top:clamp(28px,6vh,48px)}
 }
 html.dark .hero.sea{filter:brightness(.78);background:#0d3440 url(/assets/perfect-properties-poster.webp) center/cover no-repeat}
+html.dark .hero.sea::before{display:none}
 html.dark .hero.sea .hero-vid{-webkit-mask-image:none;mask-image:none}
-html.dark .hero.sea::after{display:none}
 html.dark .hero.sea .scrim{background:linear-gradient(180deg,rgba(5,26,32,.44) 0%,rgba(5,26,32,.20) 40%,rgba(5,26,32,.06) 70%,rgba(5,26,32,.16) 100%)}
 @media (prefers-reduced-motion:reduce){
   .hero.sea .hero-vid{display:none}
