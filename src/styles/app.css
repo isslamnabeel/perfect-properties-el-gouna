@@ -17,23 +17,52 @@
 /* Header "scrolled" must not reuse .sc: that class is the Hot Properties card (aspect-ratio 1). */
 .hd.scrolled{box-shadow:0 1px 0 var(--line)}
 
-/* Beach sand sampled from the bottom of hero-bg-poster.webp (#c9a88c) with the real grain. */
-html:not(.dark) body:has(#top.hero.sea){
-  --bg:#C9A88C;--soft:#D4B496;--line:#C4A484;
-  background-color:#C9A88C;
-  background-image:linear-gradient(rgba(201,168,140,.28),rgba(201,168,140,.28)),url(/assets/hero-sand.webp);
+/* Beach sand sampled from the new Hero poster (#b9a38f). Light mode only; cards stay white. */
+html:not(.dark){
+  --sub:#24343C;--link:#08343C;--line:#C4B09C;--soft:#E7D3C2;
+}
+html:not(.dark){background-color:#B9A38F}
+html:not(.dark) body,
+html:not(.dark) .hd,
+html:not(.dark) .chbar,
+html:not(.dark) .chatpage{
+  background-color:#B9A38F;
+  background-image:linear-gradient(rgba(185,163,143,.18),rgba(185,163,143,.18)),url(/assets/hero-sand.webp);
   background-size:auto,480px 160px;
   background-repeat:repeat;
 }
-html:not(.dark) body:has(#top.hero.sea) .hd{
-  background-color:#C9A88C;
-  background-image:linear-gradient(rgba(201,168,140,.28),rgba(201,168,140,.28)),url(/assets/hero-sand.webp);
-  background-size:auto,480px 160px;
+html:not(.dark) .hd{
+  background-image:linear-gradient(rgba(196,176,156,.72),rgba(196,176,156,.72)),url(/assets/hero-sand.webp);
 }
+html:not(.dark) .lead,
+html:not(.dark) .rline,
+html:not(.dark) .fine,
+html:not(.dark) .note,
+html:not(.dark) .pdm,
+html:not(.dark) .chtx p{color:#24343C}
+html:not(.dark) .kick,
+html:not(.dark) .chn{color:#08343C}
+html:not(.dark) .nav a{color:#0E4A57;font-weight:600}
+html:not(.dark) .lead,
+html:not(.dark) .rline,
+html:not(.dark) .fine,
+html:not(.dark) .note,
+html:not(.dark) .pdm,
+html:not(.dark) .chtx p,
+html:not(.dark) .nav a{text-shadow:0 1px 0 rgba(248,244,236,.45)}
+html:not(.dark) .wab,
+html:not(.dark) .ibtn.wa{color:#08343C}
+html:not(.dark) .ft a,
+html:not(.dark) .ft .wab{color:var(--bandt)}
+html:not(.dark) .ft .wab{color:#fff}
+html:not(.dark) main h1,
+html:not(.dark) main h2,
+html:not(.dark) .pdt{color:#0E4A57}
+html:not(.dark) .hero.sea h1{color:#fff}
 
 /* Full-bleed Hero beach video. The page sand shows through as the clip feathers out. */
 html:not(.dark) .hero.sea{background:transparent}
-.hero.sea{background:#0d3440 url(/assets/hero-bg-poster.webp) center/cover no-repeat}
+.hero.sea{background:#0d3440 url(/assets/perfect-properties-poster.webp) center/cover no-repeat}
 .hero.sea .hero-vid{
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;object-position:center;
@@ -53,16 +82,17 @@ html:not(.dark) .hero.sea{background:transparent}
     mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.8) 66%,rgba(0,0,0,.36) 86%,transparent 100%);
   }
 }
-html.dark .hero.sea{filter:brightness(.78);background:#0d3440 url(/assets/hero-bg-poster.webp) center/cover no-repeat}
+html.dark .hero.sea{filter:brightness(.78);background:#0d3440 url(/assets/perfect-properties-poster.webp) center/cover no-repeat}
 html.dark .hero.sea .hero-vid{-webkit-mask-image:none;mask-image:none}
 html.dark .hero.sea .scrim{background:linear-gradient(180deg,rgba(5,26,32,.44) 0%,rgba(5,26,32,.20) 40%,rgba(5,26,32,.06) 70%,rgba(5,26,32,.16) 100%)}
 @media (prefers-reduced-motion:reduce){
   .hero.sea .hero-vid{display:none}
+  html:not(.dark) .hero.sea{background:#0d3440 url(/assets/perfect-properties-poster.webp) center/cover no-repeat}
 }
 
 /* Hot Properties now sits above the search card, on the lower sea / wave (spec order). */
 .hot-sec{padding-top:0!important;position:relative;z-index:5;margin-top:-56px}
-.hot-sec .ghd h2{text-shadow:0 1px 10px rgba(201,168,140,.92),0 0 2px rgba(201,168,140,.8)}
+.hot-sec .ghd h2{text-shadow:0 1px 10px rgba(185,163,143,.92),0 0 2px rgba(185,163,143,.8)}
 .hot-sec .ghd .hint{color:var(--head);font-weight:600;background:rgba(232,206,180,.88);padding:2px 10px;border-radius:99px;white-space:nowrap}
 html.dark .hot-sec .ghd h2{text-shadow:0 1px 12px rgba(3,14,18,.78)}
 html.dark .hot-sec .ghd .hint{color:#EAF2F2;background:rgba(11,31,38,.7)}
@@ -71,12 +101,6 @@ html.dark .hot-sec .ghd .hint{color:#EAF2F2;background:rgba(11,31,38,.7)}
   .hot-sec .ghd h2{font-size:18px}
   .hot-sec .ghd .hint{font-size:12.5px;padding:1px 8px}
 }
-html:not(.dark) body:has(#top.hero.sea) .qf .ghd h2,
-html:not(.dark) body:has(#top.hero.sea) .qf .ghd .hint,
-html:not(.dark) body:has(#top.hero.sea) #homes h2,
-html:not(.dark) body:has(#top.hero.sea) .shd h2{color:#0E4A57}
-html:not(.dark) body:has(#top.hero.sea) .qf .ghd .hint,
-html:not(.dark) body:has(#top.hero.sea) .rline{color:#3E4A52}
 .sw{margin-top:28px}
 .gsc .gstep output{white-space:nowrap}
 @media (min-width:1024px){.gsc .f:has(.gstep) output{min-width:84px}}
@@ -120,7 +144,7 @@ html.dark .evd{color:#38C6D6}
 .pdh{padding-top:clamp(24px,4vw,44px)}
 .pdm{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--sub);margin:0}
 .pdm .st{color:var(--star)}
-.chbar{position:sticky;top:72px;z-index:30;background:var(--bg);background-image:url(/img/wsand.webp);background-size:480px 480px;border-bottom:1px solid var(--line);margin-top:18px}
+.chbar{position:sticky;top:72px;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-top:18px}
 .chw{display:flex;gap:10px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
 .chw::-webkit-scrollbar{display:none}
 .tour{display:grid;gap:clamp(36px,6vw,72px);padding-top:clamp(24px,4vw,40px)}

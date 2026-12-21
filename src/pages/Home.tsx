@@ -46,14 +46,13 @@ const HeroVideo = memo(function HeroVideo() {
       muted
       loop
       playsInline
-      poster="/assets/hero-bg-poster.webp"
+      poster="/assets/perfect-properties-poster.webp"
       preload="auto"
       aria-hidden="true"
       disablePictureInPicture
       disableRemotePlayback
     >
-      <source src="/assets/hero-bg.webm" type="video/webm" />
-      <source src="/assets/hero-bg.mp4" type="video/mp4" />
+      <source src="/assets/perfect-properties-web.mp4" type="video/mp4" />
     </video>
   );
 });
