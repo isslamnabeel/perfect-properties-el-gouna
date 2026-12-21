@@ -48,7 +48,7 @@ export function Header() {
   const waveBtn = <button type="button" className="ibtn waveBtn" aria-label={t('sea')} aria-pressed={seaOn} onClick={toggleSea}><Ico id={seaOn ? 'wave' : 'waveoff'} /></button>;
 
   return (
-    <header className={`hd${scrolled ? ' sc' : ''}`} id="hd">
+    <header className={`hd${scrolled ? ' scrolled' : ''}`} id="hd">
       <a className="sr skip" href="#main">{t('skip')}</a>
       <div className="wrap hdw">
         <Link className="brand" to="/" aria-label="Perfect Properties, El Gouna Holiday Rentals">

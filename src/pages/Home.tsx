@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Events } from '../components/Events';
 import { Homes } from '../components/Homes';
 import { HotProperties } from '../components/HotProperties';
@@ -10,20 +10,9 @@ import { useI18n } from '../i18n';
 
 const toHomes = () => document.getElementById('homes')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
 
-/**
- * Homepage, EXACT section order from the brief:
- *  1 Header (App) · 2 Hot Properties (above the search card) · 3 Search card · 4 Quick filters
- *  5 Explore by Neighborhood · 6 Available Homes · 7 What's Happening in El Gouna
- * The Hero is a full-bleed looping beach video (muted, inline) with a first-frame poster.
- */
-export function Home() {
-  const { t } = useI18n();
+/** Isolated so header, search and starfish state changes cannot remount or reload the Hero clip. */
+const HeroVideo = memo(function HeroVideo() {
   const videoRef = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const id = location.hash.slice(1);
-    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 50);
-  }, []);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -37,32 +26,56 @@ export function Home() {
       v.removeAttribute('autoplay');
       return;
     }
-    const play = () => { void v.play().catch(() => { /* poster stays visible if autoplay is blocked */ }); };
+    const play = () => { if (v.paused) void v.play().catch(() => { /* poster stays visible if autoplay is blocked */ }); };
     play();
     const onVis = () => { if (document.hidden) v.pause(); else play(); };
+    const onPause = () => { if (!document.hidden) play(); };
     document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    v.addEventListener('pause', onPause);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      v.removeEventListener('pause', onPause);
+    };
+  }, []);
+
+  return (
+    <video
+      ref={videoRef}
+      className="hero-vid"
+      autoPlay
+      muted
+      loop
+      playsInline
+      poster="/assets/hero-bg-poster.webp"
+      preload="auto"
+      aria-hidden="true"
+      disablePictureInPicture
+      disableRemotePlayback
+    >
+      <source src="/assets/hero-bg.webm" type="video/webm" />
+      <source src="/assets/hero-bg.mp4" type="video/mp4" />
+    </video>
+  );
+});
+
+/**
+ * Homepage, EXACT section order from the brief:
+ *  1 Header (App) · 2 Hot Properties (above the search card) · 3 Search card · 4 Quick filters
+ *  5 Explore by Neighborhood · 6 Available Homes · 7 What's Happening in El Gouna
+ * The Hero is a full-bleed looping beach video (muted, inline) with a first-frame poster.
+ */
+export function Home() {
+  const { t } = useI18n();
+
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 50);
   }, []);
 
   return (
     <>
       <section className="hero sea" id="top" aria-labelledby="heroT">
-        <video
-          ref={videoRef}
-          className="hero-vid"
-          autoPlay
-          muted
-          loop
-          playsInline
-          poster="/assets/hero-bg-poster.webp"
-          preload="auto"
-          aria-hidden="true"
-          disablePictureInPicture
-          disableRemotePlayback
-        >
-          <source src="/assets/hero-bg.webm" type="video/webm" />
-          <source src="/assets/hero-bg.mp4" type="video/mp4" />
-        </video>
+        <HeroVideo />
         <div className="scrim" aria-hidden="true" />
         <div className="wrap hc">
           <h1 id="heroT">{t('hero_t')}</h1>
