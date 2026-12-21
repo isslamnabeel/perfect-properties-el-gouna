@@ -19,7 +19,7 @@
 
 /* Beach sand sampled from the new Hero poster (#b9a38f). Light mode only; cards stay white. */
 html:not(.dark){
-  --sub:#24343C;--link:#08343C;--line:#C4B09C;--soft:#E7D3C2;
+  --sub:#1C2C34;--link:#08343C;--line:#C4B09C;--soft:#E7D3C2;
 }
 html:not(.dark){background-color:#B9A38F}
 html:not(.dark) body,
@@ -27,21 +27,21 @@ html:not(.dark) .hd,
 html:not(.dark) .chbar,
 html:not(.dark) .chatpage{
   background-color:#B9A38F;
-  background-image:linear-gradient(rgba(185,163,143,.18),rgba(185,163,143,.18)),url(/assets/hero-sand.webp);
-  background-size:auto,480px 160px;
+  background-image:url(/assets/hero-sand.webp);
+  background-size:720px 180px;
   background-repeat:repeat;
 }
 html:not(.dark) .hd{
-  background-image:linear-gradient(rgba(196,176,156,.72),rgba(196,176,156,.72)),url(/assets/hero-sand.webp);
+  background-image:linear-gradient(rgba(185,163,143,.28),rgba(185,163,143,.28)),url(/assets/hero-sand.webp);
 }
 html:not(.dark) .lead,
 html:not(.dark) .rline,
 html:not(.dark) .fine,
 html:not(.dark) .note,
 html:not(.dark) .pdm,
-html:not(.dark) .chtx p{color:#24343C}
+html:not(.dark) .chtx p{color:#1C2C34}
 html:not(.dark) .kick,
-html:not(.dark) .chn{color:#08343C}
+html:not(.dark) .chn{color:#08343C;font-weight:600}
 html:not(.dark) .nav a{color:#0E4A57;font-weight:600}
 html:not(.dark) .lead,
 html:not(.dark) .rline,
@@ -49,7 +49,13 @@ html:not(.dark) .fine,
 html:not(.dark) .note,
 html:not(.dark) .pdm,
 html:not(.dark) .chtx p,
-html:not(.dark) .nav a{text-shadow:0 1px 0 rgba(248,244,236,.45)}
+html:not(.dark) .chn,
+html:not(.dark) .kick,
+html:not(.dark) .nav a,
+html:not(.dark) main h1,
+html:not(.dark) main h2,
+html:not(.dark) .pdt{text-shadow:0 1px 0 rgba(248,244,236,.8),0 0 12px rgba(196,176,156,.7)}
+html:not(.dark) .hero.sea h1{text-shadow:none}
 html:not(.dark) .wab,
 html:not(.dark) .ibtn.wa{color:#08343C}
 html:not(.dark) .ft a,
@@ -62,25 +68,28 @@ html:not(.dark) .hero.sea h1{color:#fff}
 
 /* Full-bleed Hero beach video. The page sand shows through as the clip feathers out. */
 html:not(.dark) .hero.sea{background:transparent}
-.hero.sea{background:#0d3440 url(/assets/perfect-properties-poster.webp) center/cover no-repeat}
+.hero.sea{background:#0d3440 url(/assets/perfect-properties-poster.webp) center 42%/cover no-repeat}
 .hero.sea .hero-vid{
   position:absolute;inset:0;width:100%;height:100%;
-  object-fit:cover;object-position:center;
+  object-fit:cover;object-position:center 42%;
   pointer-events:none;z-index:0;
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 48%,rgba(0,0,0,.82) 68%,rgba(0,0,0,.38) 86%,transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 0%,#000 48%,rgba(0,0,0,.82) 68%,rgba(0,0,0,.38) 86%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 56%,rgba(0,0,0,.78) 74%,rgba(0,0,0,.32) 90%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 56%,rgba(0,0,0,.78) 74%,rgba(0,0,0,.32) 90%,transparent 100%);
 }
 .hero.sea .scrim{
   position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(5,26,32,.44) 0%,rgba(5,26,32,.20) 40%,rgba(5,26,32,.05) 64%,transparent 80%);
+  background:linear-gradient(180deg,rgba(5,26,32,.34) 0%,rgba(5,26,32,.14) 38%,rgba(5,26,32,.04) 58%,transparent 74%);
 }
 .hero.sea .hc{z-index:2}
 @media (max-width:700px){
-  .hero.sea{height:clamp(500px,74vh,600px)}
+  /* A shorter Hero keeps the 720p clip closer to its native scale on a tall phone screen. */
+  .hero.sea{height:clamp(430px,58vh,500px);background-position:center 40%}
   .hero.sea .hero-vid{
-    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.8) 66%,rgba(0,0,0,.36) 86%,transparent 100%);
-    mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.8) 66%,rgba(0,0,0,.36) 86%,transparent 100%);
+    object-position:center 40%;
+    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.76) 72%,rgba(0,0,0,.30) 90%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.76) 72%,rgba(0,0,0,.30) 90%,transparent 100%);
   }
+  .hero.sea .hc{padding-top:clamp(28px,6vh,48px)}
 }
 html.dark .hero.sea{filter:brightness(.78);background:#0d3440 url(/assets/perfect-properties-poster.webp) center/cover no-repeat}
 html.dark .hero.sea .hero-vid{-webkit-mask-image:none;mask-image:none}
@@ -145,6 +154,12 @@ html.dark .evd{color:#38C6D6}
 .pdm{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--sub);margin:0}
 .pdm .st{color:var(--star)}
 .chbar{position:sticky;top:72px;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);margin-top:18px}
+html:not(.dark) .chbar{
+  background-color:#B9A38F;
+  background-image:url(/assets/hero-sand.webp);
+  background-size:720px 180px;
+  background-repeat:repeat;
+}
 .chw{display:flex;gap:10px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
 .chw::-webkit-scrollbar{display:none}
 .tour{display:grid;gap:clamp(36px,6vw,72px);padding-top:clamp(24px,4vw,40px)}
@@ -259,6 +274,13 @@ html[dir=rtl] .chath{padding:14px 16px 12px 60px}
 .chatf{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 .chatf input{flex:1;min-height:46px;border:1px solid var(--line);border-radius:99px;padding:0 16px;background:var(--bg);color:var(--txt)}
 .chatpage{min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+html:not(.dark) .chatpage,
+html:not(.dark) .sp.full{
+  background-color:#B9A38F;
+  background-image:url(/assets/hero-sand.webp);
+  background-size:720px 180px;
+  background-repeat:repeat;
+}
 .chatbar{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
 .chatbar .word{display:block;width:104px;height:36px;background:var(--head);-webkit-mask:url(/assets/logo-word.png) no-repeat left center/contain;mask:url(/assets/logo-word.png) no-repeat left center/contain}
 .chat-full{flex:1;max-width:720px;width:100%;margin:0 auto;height:auto}
