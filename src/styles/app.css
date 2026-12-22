@@ -17,21 +17,21 @@
 /* Header "scrolled" must not reuse .sc: that class is the Hot Properties card (aspect-ratio 1). */
 .hd.scrolled{box-shadow:0 1px 0 var(--line)}
 
-/* Full-bleed Hero beach video. The media fades to transparent so the page sand shows through. */
-.hero.sea{background:transparent}
+/* Full-bleed Hero beach video. The media is biased toward the water and fades into the page sand. */
+.hero.sea{height:clamp(500px,70vh,640px);background:transparent}
 .hero.sea::before{
   content:"";
-  position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:url(/assets/perfect-properties-poster.webp) center 42%/cover no-repeat;
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.88) 66%,rgba(0,0,0,.52) 78%,rgba(0,0,0,.18) 90%,transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.88) 66%,rgba(0,0,0,.52) 78%,rgba(0,0,0,.18) 90%,transparent 100%);
+  position:absolute;left:0;right:0;top:0;height:124%;z-index:0;pointer-events:none;
+  background:url(/assets/perfect-properties-poster.webp) center top/cover no-repeat;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.86) 56%,rgba(0,0,0,.48) 66%,rgba(0,0,0,.16) 74%,transparent 80%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.86) 56%,rgba(0,0,0,.48) 66%,rgba(0,0,0,.16) 74%,transparent 80%);
 }
 .hero.sea .hero-vid{
-  position:absolute;inset:0;width:100%;height:100%;
-  object-fit:cover;object-position:center 42%;
+  position:absolute;left:0;right:0;top:0;width:100%;height:124%;
+  object-fit:cover;object-position:center top;
   pointer-events:none;z-index:0;
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.88) 66%,rgba(0,0,0,.52) 78%,rgba(0,0,0,.18) 90%,transparent 100%);
-  mask-image:linear-gradient(to bottom,#000 0%,#000 54%,rgba(0,0,0,.88) 66%,rgba(0,0,0,.52) 78%,rgba(0,0,0,.18) 90%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.86) 56%,rgba(0,0,0,.48) 66%,rgba(0,0,0,.16) 74%,transparent 80%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.86) 56%,rgba(0,0,0,.48) 66%,rgba(0,0,0,.16) 74%,transparent 80%);
 }
 .hero.sea .scrim{
   position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -39,17 +39,16 @@
 }
 .hero.sea .hc{z-index:2}
 @media (max-width:700px){
-  /* A shorter Hero keeps the 720p clip closer to its native scale on a tall phone screen. */
-  .hero.sea{height:clamp(430px,58vh,500px);background-image:none}
-  .hero.sea::before{background-position:center 40%}
-  .hero.sea .hero-vid{
-    object-position:center 40%;
-    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.86) 64%,rgba(0,0,0,.48) 78%,rgba(0,0,0,.16) 90%,transparent 100%);
-    mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.86) 64%,rgba(0,0,0,.48) 78%,rgba(0,0,0,.16) 90%,transparent 100%);
-  }
+  /* Taller Hero, with the clip anchored to the water so turquoise fills more of the frame. */
+  .hero.sea{height:clamp(500px,68vh,580px);background-image:none}
+  .hero.sea::before,
+  .hero.sea .hero-vid{height:122%}
+  .hero.sea .hero-vid{object-position:center top}
+  .hero.sea::before{background-position:center top}
+  .hero.sea .hero-vid,
   .hero.sea::before{
-    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.86) 64%,rgba(0,0,0,.48) 78%,rgba(0,0,0,.16) 90%,transparent 100%);
-    mask-image:linear-gradient(to bottom,#000 0%,#000 50%,rgba(0,0,0,.86) 64%,rgba(0,0,0,.48) 78%,rgba(0,0,0,.16) 90%,transparent 100%);
+    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,rgba(0,0,0,.84) 54%,rgba(0,0,0,.46) 64%,rgba(0,0,0,.14) 74%,transparent 81%);
+    mask-image:linear-gradient(to bottom,#000 0%,#000 44%,rgba(0,0,0,.84) 54%,rgba(0,0,0,.46) 64%,rgba(0,0,0,.14) 74%,transparent 81%);
   }
   .hero.sea .hc{padding-top:clamp(28px,6vh,48px)}
 }
