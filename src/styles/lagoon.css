@@ -19,6 +19,10 @@
   background:#1a86b8;
   overflow:hidden;
 }
+/* Main's beach-video Hero paints a poster via ::before. The aerial preview must hide it. */
+.hero.sea.aerial::before{display:none}
+html.dark .hero.sea.aerial{filter:none;background:#1a86b8}
+html.dark .hero.sea.aerial::before{display:none}
 .hero.sea.aerial .aerial-bg,
 .hero.sea.aerial .aerial-bg picture,
 .hero.sea.aerial .aerial-bg img{
@@ -73,8 +77,9 @@
 html.dark .hero.sea.aerial .aerial-bg img{filter:brightness(.78)}
 html.dark .hero.sea.aerial .aerial-scrim{background:linear-gradient(180deg, rgba(3,14,18,.55) 0%, rgba(3,14,18,.28) 50%, rgba(3,14,18,.2) 100%)}
 @media (max-width:700px){
-  .hero.sea.aerial{height:clamp(460px,70vh,560px)}
+  .hero.sea.aerial{height:clamp(460px,70vh,560px);background-image:none}
   .hero.sea.aerial .aerial-bg img{object-position:center 42%}
+  .hero.sea.aerial .hc{padding-top:clamp(44px,9vh,96px)}
 }
 @media (prefers-reduced-motion:reduce){
   .hero.sea.aerial .caustics,

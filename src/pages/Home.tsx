@@ -14,7 +14,7 @@ const toHomes = () => document.getElementById('homes')?.scrollIntoView({ behavio
  * Homepage, EXACT section order from the brief:
  *  1 Header (App) · 2 Hot Properties (above the search card) · 3 Search card · 4 Quick filters
  *  5 Explore by Neighborhood · 6 Available Homes · 7 What's Happening in El Gouna
- * Hero is a top-down El Gouna lagoon aerial (no video).
+ * Preview Hero: high-altitude top-down aerial (no video) until the look is approved.
  */
 export function Home() {
   useEffect(() => {
