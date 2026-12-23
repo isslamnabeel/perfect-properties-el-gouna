@@ -14,8 +14,63 @@
 .fine{color:var(--sub);font-size:14px}
 .note{color:var(--sub);font-size:13.5px}
 
+/* Header "scrolled" must not reuse .sc: that class is the Hot Properties card (aspect-ratio 1). */
+.hd.scrolled{box-shadow:0 1px 0 var(--line)}
+
+/* Full-bleed Hero beach video. The media is biased toward the water and fades into the page sand. */
+.hero.sea{height:clamp(500px,70vh,640px);background:transparent}
+.hero.sea::before{
+  content:"";
+  position:absolute;left:0;right:0;top:0;height:124%;z-index:0;pointer-events:none;
+  background:url(/assets/perfect-properties-poster.webp) center top/cover no-repeat;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.86) 56%,rgba(0,0,0,.48) 66%,rgba(0,0,0,.16) 74%,transparent 80%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.86) 56%,rgba(0,0,0,.48) 66%,rgba(0,0,0,.16) 74%,transparent 80%);
+}
+.hero.sea .hero-vid{
+  position:absolute;left:0;right:0;top:0;width:100%;height:124%;
+  object-fit:cover;object-position:center top;
+  pointer-events:none;z-index:0;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.86) 56%,rgba(0,0,0,.48) 66%,rgba(0,0,0,.16) 74%,transparent 80%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 46%,rgba(0,0,0,.86) 56%,rgba(0,0,0,.48) 66%,rgba(0,0,0,.16) 74%,transparent 80%);
+}
+.hero.sea .scrim{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(5,26,32,.34) 0%,rgba(5,26,32,.14) 38%,rgba(5,26,32,.04) 58%,transparent 72%);
+}
+.hero.sea .hc{z-index:2}
+@media (max-width:700px){
+  /* Taller Hero, with the clip anchored to the water so turquoise fills more of the frame. */
+  .hero.sea{height:clamp(500px,68vh,580px);background-image:none}
+  .hero.sea::before,
+  .hero.sea .hero-vid{height:122%}
+  .hero.sea .hero-vid{object-position:center top}
+  .hero.sea::before{background-position:center top}
+  .hero.sea .hero-vid,
+  .hero.sea::before{
+    -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 44%,rgba(0,0,0,.84) 54%,rgba(0,0,0,.46) 64%,rgba(0,0,0,.14) 74%,transparent 81%);
+    mask-image:linear-gradient(to bottom,#000 0%,#000 44%,rgba(0,0,0,.84) 54%,rgba(0,0,0,.46) 64%,rgba(0,0,0,.14) 74%,transparent 81%);
+  }
+  .hero.sea .hc{padding-top:clamp(28px,6vh,48px)}
+}
+html.dark .hero.sea{filter:brightness(.78);background:#0d3440 url(/assets/perfect-properties-poster.webp) center/cover no-repeat}
+html.dark .hero.sea::before{display:none}
+html.dark .hero.sea .hero-vid{-webkit-mask-image:none;mask-image:none}
+html.dark .hero.sea .scrim{background:linear-gradient(180deg,rgba(5,26,32,.44) 0%,rgba(5,26,32,.20) 40%,rgba(5,26,32,.06) 70%,rgba(5,26,32,.16) 100%)}
+@media (prefers-reduced-motion:reduce){
+  .hero.sea .hero-vid{display:none}
+}
+
 /* Hot Properties now sits above the search card, on the lower sea / wave (spec order). */
 .hot-sec{padding-top:0!important;position:relative;z-index:5;margin-top:-56px}
+.hot-sec .ghd h2{text-shadow:0 1px 10px rgba(248,244,236,.92),0 0 2px rgba(248,244,236,.8)}
+.hot-sec .ghd .hint{color:var(--head);font-weight:600;background:rgba(248,244,236,.82);padding:2px 10px;border-radius:99px;white-space:nowrap}
+html.dark .hot-sec .ghd h2{text-shadow:0 1px 12px rgba(3,14,18,.78)}
+html.dark .hot-sec .ghd .hint{color:#EAF2F2;background:rgba(11,31,38,.7)}
+@media (max-width:420px){
+  .hot-sec .ghd{gap:8px}
+  .hot-sec .ghd h2{font-size:18px}
+  .hot-sec .ghd .hint{font-size:12.5px;padding:1px 8px}
+}
 .sw{margin-top:28px}
 .gsc .gstep output{white-space:nowrap}
 @media (min-width:1024px){.gsc .f:has(.gstep) output{min-width:84px}}
