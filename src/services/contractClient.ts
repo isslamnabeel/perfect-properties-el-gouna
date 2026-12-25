@@ -4,7 +4,7 @@
  */
 import {
   adminContractView, applySignature, buildContract, ContractError, DEMO_SIGN_PATH,
-  ensureDemoContract, MemoryContractRepo, publicContractView,
+  ensureDemoContract, MemoryContractRepo, MemoryContractSettingsRepo, publicContractView,
   type CreateContractInput, type RentalContract, type SignContractInput,
 } from '../core/contracts';
 
@@ -28,6 +28,9 @@ class LocalRepo extends MemoryContractRepo {
 
 let local: LocalRepo | null = null;
 const localRepo = () => (local ??= new LocalRepo());
+const LOCAL_SIG = 'pp-first-party-signature';
+const localSettings = new MemoryContractSettingsRepo();
+try { const saved = localStorage.getItem(LOCAL_SIG); if (saved) void localSettings.saveFirstPartySignature(saved); } catch { /* private mode */ }
 let apiUp: boolean | null = null;
 
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
@@ -78,7 +81,8 @@ export async function listContracts(token: string) {
     async () => {
       if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
       await ensureDemoContract(localRepo());
-      return { data: (await localRepo().list()).map(adminContractView) };
+      const sig = await localSettings.getFirstPartySignature();
+      return { data: (await localRepo().list()).map((row) => adminContractView(row, sig)) };
     },
   );
 }
@@ -90,7 +94,7 @@ export async function createContract(token: string, input: CreateContractInput) 
       if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
       const created = buildContract(input);
       await localRepo().save(created);
-      return adminContractView(created);
+      return adminContractView(created, await localSettings.getFirstPartySignature());
     },
   );
 }
@@ -100,7 +104,7 @@ export async function resetDemoContract(token: string) {
     () => http<ReturnType<typeof adminContractView>>('/api/admin/contracts/demo/reset', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }),
     async () => {
       if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
-      return adminContractView(await ensureDemoContract(localRepo(), { reset: true }));
+      return adminContractView(await ensureDemoContract(localRepo(), { reset: true }), await localSettings.getFirstPartySignature());
     },
   );
 }
@@ -112,7 +116,29 @@ export async function loadSignContract(token: string) {
       await ensureDemoContract(localRepo());
       const row = await localRepo().getByToken(token);
       if (!row) throw new ContractError('not_found', 'Contract not found');
-      return publicContractView(row);
+      return publicContractView(row, await localSettings.getFirstPartySignature());
+    },
+  );
+}
+
+export async function loadFirstPartySignature(token: string) {
+  return withApi(
+    () => http<{ signatureDataUrl: string | null }>('/api/admin/contracts/signature', { headers: { Authorization: `Bearer ${token}` } }),
+    async () => {
+      if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
+      return { signatureDataUrl: await localSettings.getFirstPartySignature() };
+    },
+  );
+}
+
+export async function saveFirstPartySignature(token: string, signatureDataUrl: string) {
+  return withApi(
+    () => http<{ signatureDataUrl: string }>('/api/admin/contracts/signature', { method: 'PUT', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ signatureDataUrl }) }),
+    async () => {
+      if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
+      await localSettings.saveFirstPartySignature(signatureDataUrl);
+      try { localStorage.setItem(LOCAL_SIG, signatureDataUrl); } catch { /* quota */ }
+      return { signatureDataUrl };
     },
   );
 }
@@ -126,7 +152,7 @@ export async function submitSignContract(token: string, input: SignContractInput
       if (!row) throw new ContractError('not_found', 'Contract not found');
       const signed = applySignature(row, input, { ip: null, userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : null });
       await localRepo().save(signed);
-      return publicContractView(signed);
+      return publicContractView(signed, await localSettings.getFirstPartySignature());
     },
   );
 }

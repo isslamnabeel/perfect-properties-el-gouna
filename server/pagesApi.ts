@@ -7,7 +7,7 @@ import { MemoryStore } from '../src/core/store';
 import { buildSampleProperties } from '../src/data/properties';
 import { createApp } from './app';
 import { Analytics } from './analytics';
-import { D1ContractRepo, memoryContractRepo } from './contracts';
+import { D1ContractRepo, D1ContractSettingsRepo, memoryContractRepo, memoryContractSettingsRepo } from './contracts';
 import { D1Analytics, D1Store, D1WebhookRepo, type D1Database } from './d1';
 
 export interface PagesEnv {
@@ -48,6 +48,7 @@ export async function handlePagesApi(request: Request, env: PagesEnv, waitUntil?
     webhookRepo: env.DB ? new D1WebhookRepo(env.DB) : undefined,
     analytics: env.DB ? new D1Analytics(env.DB) : new Analytics(null),
     contractRepo: env.DB ? new D1ContractRepo(env.DB) : memoryContractRepo(),
+    contractSettings: env.DB ? new D1ContractSettingsRepo(env.DB) : memoryContractSettingsRepo(),
     defer: waitUntil ? (p) => waitUntil(p.catch((e) => console.error('[background]', e))) : undefined,
   });
   return app.fetch(request, env);

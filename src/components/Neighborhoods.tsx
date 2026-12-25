@@ -6,6 +6,7 @@ import { AREAS } from '../data/areas';
 import { prefersReducedMotion } from '../hooks/useTheme';
 import { contentLang, useI18n } from '../i18n';
 import { Ico } from './Icons';
+import { PropertyImage } from './PropertyImage';
 
 /**
  * "Explore by Neighborhood": centered snap cards with neighbours peeking on both sides.
@@ -62,7 +63,7 @@ export function Neighborhoods({ onPick }: { onPick: () => void }) {
                 return (
                   <button key={a.key} type="button" className="ac" aria-pressed={on} onClick={() => pick(a.key)}>
                     <span className="ph2">
-                      <img src={`/img/${a.image}.webp`} alt="" loading="lazy" width={800} height={600} />
+                      <PropertyImage src={a.image} width={720} height={480} />
                       <span className="wpill">{n ? cnt(n, 'home') : t('full_dates')}</span>
                     </span>
                     <span className="b">

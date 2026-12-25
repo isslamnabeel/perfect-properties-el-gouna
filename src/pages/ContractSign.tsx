@@ -21,7 +21,10 @@ type PublicContract = {
   currency: ContractCurrency;
   paymentDueDate: string;
   depositAmount: number;
-  guestPrefill: { name: string; phone: string; email: string };
+  propertyImageUrl: string | null;
+  propertyPageUrl: string | null;
+  firstPartySignatureDataUrl: string | null;
+  guestPrefill: { name: string; phone: string; email: string; nationalId?: string; address?: string };
   rendered: RenderedContract;
   signature: {
     fullName: string; nationalId: string; address: string; phone: string; email: string;
@@ -47,14 +50,18 @@ export default function ContractSign({ token }: { token: string }) {
         setData(c);
         setForm({
           fullName: c.signature?.fullName || c.guestPrefill.name,
-          nationalId: c.signature?.nationalId || '',
-          address: c.signature?.address || '',
-          phone: c.signature?.phone || c.guestPrefill.phone,
+          nationalId: c.signature?.nationalId || c.guestPrefill.nationalId || '',
+          address: c.signature?.address || c.guestPrefill.address || '',
+          phone: c.signature?.phone || '',
           email: c.signature?.email || c.guestPrefill.email,
         });
       })
       .catch((e) => setErr((e as Error).message));
   }, [token]);
+
+  const propertyPreview = data?.propertyImageUrl && data.propertyPageUrl
+    ? { imageUrl: data.propertyImageUrl, pageUrl: data.propertyPageUrl, name: data.propertyLabel, location: data.propertyLabel.includes('MB35-0-104') ? 'المارينا الجديدة، الجونة' : 'أبوتيج مارينا، الجونة' }
+    : null;
 
   const highlight = data ? [
     { label: 'الوحدة', value: data.propertyLabel },
@@ -115,7 +122,7 @@ export default function ContractSign({ token }: { token: string }) {
             </div>
           </section>
           <div ref={pdfRef} className="ccard">
-            <ContractDocument rendered={data.rendered} highlight={highlight} signatureDataUrl={data.signature.signatureDataUrl} audit={{ signedAtCairo: data.signature.signedAtCairo }} />
+            <ContractDocument rendered={data.rendered} summary={highlight} propertyPreview={propertyPreview} signatureDataUrl={data.signature.signatureDataUrl} firstPartySignatureDataUrl={data.firstPartySignatureDataUrl} audit={{ signedAtCairo: data.signature.signedAtCairo }} />
           </div>
         </div>
       </div>
@@ -131,7 +138,7 @@ export default function ContractSign({ token }: { token: string }) {
       </header>
       <div className="cwrap">
         <div className="ccard">
-          <ContractDocument rendered={data.rendered} highlight={highlight} />
+          <ContractDocument rendered={data.rendered} summary={highlight} propertyPreview={propertyPreview} firstPartySignatureDataUrl={data.firstPartySignatureDataUrl} />
         </div>
         <form className="ccard form" onSubmit={submit}>
           <h2>بيانات الطرف الثاني والتوقيع</h2>

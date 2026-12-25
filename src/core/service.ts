@@ -37,7 +37,14 @@ const emailOk = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 export function createService(store: Store, clock: () => ISODate = () => cairoToday()) {
   const withUnbooked = async (p: Property): Promise<Property> => {
     const promo = await store.getPromotions();
-    return { ...p, unbookedDates: unbookedDates(p.blockedDates, clock(), promo.windowDays) };
+    return {
+      ...p,
+      kind: p.kind ?? 'apartment',
+      beds: p.beds ?? p.bedrooms,
+      photos: (p.photos ?? []).map((ph) => (typeof ph === 'string' ? { url: ph, room: null } : ph)),
+      amenities: p.amenities ?? [],
+      unbookedDates: unbookedDates(p.blockedDates, clock(), promo.windowDays),
+    };
   };
 
   const requireProperty = async (pid: string) => {
@@ -63,7 +70,7 @@ export function createService(store: Store, clock: () => ISODate = () => cairoTo
     async listProperties(s?: Partial<SearchState>): Promise<Property[]> {
       const all = await Promise.all((await store.listProperties()).map(withUnbooked));
       if (!s) return all;
-      const state: SearchState = { checkIn: null, checkOut: null, guests: 1, area: 'all', bedrooms: 0, bathrooms: 0, maxBudget: Infinity, features: [], deep: [], ...s };
+      const state: SearchState = { checkIn: null, checkOut: null, guests: 1, area: 'all', kind: 'all', bedrooms: 0, bathrooms: 0, maxBudget: Infinity, features: [], deep: [], ...s };
       return searchProperties(all, state);
     },
 

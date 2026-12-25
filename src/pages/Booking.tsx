@@ -5,6 +5,7 @@ import { freeCancelUntil, isFree } from '../core/availability';
 import { isISODate } from '../core/dates';
 import type { Booking as BookingT } from '../core/types';
 import { Ico, StarfishSvg } from '../components/Icons';
+import { PropertyImage } from '../components/PropertyImage';
 import { AREA_BY_KEY } from '../data/areas';
 import { contentLang, useI18n } from '../i18n';
 import { api } from '../services/apiClient';
@@ -126,7 +127,7 @@ export default function Booking({ id }: { id: string }) {
           )}
         </div>
         <aside className="brkw">
-          <img className="qimg" src={`/img/${p.image}.webp`} alt="" />
+          <PropertyImage className="qimg" src={p.image} width={720} />
           <h3>{t('your_stay')}</h3>
           <p className="fine">{AREA_BY_KEY[p.area].text[cl].name} · {date(checkIn)} – {date(checkOut)} · {cnt(guests, 'guest')}</p>
           <div className="brk">

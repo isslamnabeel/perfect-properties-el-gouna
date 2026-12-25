@@ -17,6 +17,7 @@ import type { ChatSession, Store } from '../src/core/store';
 import type { AreaFilter, Property } from '../src/core/types';
 import type { ChatAction, ChatReply, ChatRequest } from '../src/services/partnerApi';
 import { offlineReply } from '../src/services/chatOffline';
+import { AREA_KEYS } from '../src/core/types';
 import { AREAS } from '../src/data/areas';
 
 const MODEL = process.env.CHAT_MODEL ?? 'claude-opus-5-5';
@@ -44,7 +45,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
         check_in: { type: 'string', description: 'YYYY-MM-DD' },
         check_out: { type: 'string', description: 'YYYY-MM-DD' },
         guests: { type: 'integer', minimum: 1, maximum: 10 },
-        area: { type: 'string', enum: ['all', 'mangroovy', 'westgolf', 'marina', 'ancient'] },
+        area: { type: 'string', enum: ['all', ...AREA_KEYS] },
         bedrooms: { type: 'integer', minimum: 0, maximum: 6 },
         max_nightly_budget_egp: { type: 'integer' },
       },

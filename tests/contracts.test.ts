@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FIRST_PARTY_EMAIL, ANNEXES, DEMO_CONTRACT_TOKEN, applySignature, buildContract, publicContractView, renderContract,
+  FIRST_PARTY_EMAIL, ANNEXES, DEMO_CONTRACT_TOKEN, DEMO_MB35_TOKEN, applySignature, buildContract, publicContractView, renderContract,
 } from '../src/core/contracts';
 import { MemoryStore } from '../src/core/store';
 import { buildSampleProperties } from '../src/data/properties';
@@ -33,6 +33,17 @@ describe('rental agreement template', () => {
     expect(r.clauses.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(r.clauses[3].title).toBe('التأمين');
     expect(r.clauses[4].title).toBe('رسوم الإيجار وشروط الدفع');
+    const pay = r.clauses[4].bullets?.join('\n') ?? '';
+    expect(pay).toContain('Commercial International Bank (CIB)');
+    expect(pay).toContain('Perfect Properties Co.');
+    expect(pay).toContain('100027300019');
+    expect(pay).toContain('EGP (جنيه مصري)');
+    expect(pay).toContain('4 Airport Road, Banks Complex, El Kawther, Hurghada');
+    expect(pay).toContain('CIBEEGCX019');
+    expect(pay).toContain('EG520010001900000100027300019');
+    expect(pay).toContain('\u2066100027300019\u2069');
+    expect(pay).toContain('\u2066CIBEEGCX019\u2069');
+    expect(pay).toContain('\u2066EG520010001900000100027300019\u2069');
     expect(r.clauses.some((c) => c.n === 4)).toBe(true);
   });
 
@@ -47,13 +58,14 @@ describe('rental agreement template', () => {
     expect(JSON.stringify(cancel)).not.toContain('قبل ٧ أيام أو أكثر');
   });
 
-  it('uses the Gmail address and guest WhatsApp as official channels', () => {
+  it('uses the official business email and guest WhatsApp as official channels', () => {
     const r = renderContract(sample());
     const law = r.clauses.find((c) => c.n === 9)!;
     expect(law.paragraphs.join('\n')).toContain(FIRST_PARTY_EMAIL);
     expect(law.paragraphs.join('\n')).not.toContain('perfectpropertieselgouna.com');
+    expect(law.paragraphs.join('\n')).not.toContain('perfectpropertieselgouna@gmail.com');
     expect(law.paragraphs.join('\n')).toContain('رقم الواتساب / الهاتف');
-    expect(r.firstPartyEmail).toBe('perfectpropertieselgouna@gmail.com');
+    expect(r.firstPartyEmail).toBe('Gouny@perfectproperties.net');
   });
 
   it('lists the three annexes with matching names', () => {
@@ -172,6 +184,77 @@ describe('contract API', () => {
     expect(pub.rentAmount).toBe(21000);
     expect(pub.depositAmount).toBe(10000);
     expect(pub.paymentDueDate).toBe('2026-12-25');
+    expect((pub as { guestPrefill?: { name: string; address?: string; nationalId?: string; phone: string } }).guestPrefill).toEqual({
+      name: 'شيريهان أحمد فؤاد دسوقي',
+      phone: '',
+      email: '',
+      nationalId: '28211078800603',
+      address: '22 شارع الشهيد محمد قناية، قسم النزهة، القاهرة',
+    });
+    expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('شيريهان أحمد فؤاد دسوقي');
+    expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('28211078800603');
+    expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('________________');
+  });
+
+  it('seeds the second unsigned demo contract for MB35-0-104', async () => {
+    const a = app();
+    const view = await a.request(`/api/contracts/sign/${DEMO_MB35_TOKEN}`);
+    expect(view.status).toBe(200);
+    const pub = await view.json() as {
+      status: string; propertyLabel: string; propertyAddress: string; checkIn: string; checkOut: string; nights: number;
+      adults: number; children: number; rentAmount: number; depositAmount: number; currency: string;
+      guestPrefill: { name: string; phone: string; nationalId?: string; address?: string };
+      rendered: { secondParty: string; firstPartyEmail: string; clauses: { n: number; bullets?: string[] }[] };
+      signature: null;
+    };
+    expect(pub.status).toBe('pending');
+    expect(pub.propertyLabel).toBe('MB35-0-104 — المارينا الجديدة، الجونة');
+    expect(pub.propertyAddress).toBe('شقة رقم MB35-0-104، المارينا الجديدة، الجونة، محافظة البحر الأحمر، جمهورية مصر العربية');
+    expect(pub.checkIn).toBe('2027-01-06');
+    expect(pub.checkOut).toBe('2027-01-09');
+    expect(pub.nights).toBe(3);
+    expect(pub.adults).toBe(2);
+    expect(pub.children).toBe(3);
+    expect(pub.rentAmount).toBe(21000);
+    expect(pub.depositAmount).toBe(10000);
+    expect(pub.currency).toBe('EGP');
+    expect(pub.guestPrefill.name).toBe('شيريهان أحمد فؤاد دسوقي');
+    expect(pub.guestPrefill.address).toBe('22 شارع الشهيد محمد قناية، قسم النزهة، القاهرة');
+    expect(pub.guestPrefill.nationalId).toBe('28211078800603');
+    expect(pub.guestPrefill.phone).toBe('');
+    expect(pub.signature).toBeNull();
+    expect(pub.rendered.firstPartyEmail).toBe(FIRST_PARTY_EMAIL);
+    expect(pub.rendered.secondParty).toContain('شيريهان أحمد فؤاد دسوقي');
+    expect(pub.rendered.clauses.find((c) => c.n === 5)?.bullets?.join('\n')).toContain('EG520010001900000100027300019');
+    expect((pub as { propertyImageUrl?: string }).propertyImageUrl).toBe('/assets/mb35-0-104-hero.jpg');
+    expect((pub as { propertyPageUrl?: string }).propertyPageUrl).toBe('https://perfectproperties.net/stay/g31803580');
+  });
+
+  it('attaches the MB35 hero photo when admin creates an mb35-0-104 contract', async () => {
+    const a = app();
+    const login = await a.request('/api/admin/contracts/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: 'perfect-dev' }) });
+    const { token } = await login.json() as { token: string };
+    const created = await a.request('/api/admin/contracts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        preset: 'mb35-0-104', checkIn: '2027-01-06', checkOut: '2027-01-09', adults: 2, children: 3,
+        rentAmount: 21000, currency: 'EGP', paymentDueDate: '2026-12-25', depositAmount: 10000,
+      }),
+    });
+    expect(created.status).toBe(201);
+    const row = await created.json() as { propertyLabel: string; propertyImageUrl: string; propertyPageUrl: string; signPath: string };
+    expect(row.propertyLabel).toBe('MB35-0-104 — المارينا الجديدة، الجونة');
+    expect(row.propertyImageUrl).toBe('/assets/mb35-0-104-hero.jpg');
+    expect(row.propertyPageUrl).toBe('https://perfectproperties.net/stay/g31803580');
+  });
+
+  it('fills national ID and address from guest prefill on older rows that omit those fields', () => {
+    const c = sample();
+    const legacy = { ...c, guestPrefill: { name: 'ضيف قديم', phone: '', email: '' } };
+    const rendered = renderContract(legacy);
+    expect(rendered.secondParty).toContain('ضيف قديم');
+    expect(rendered.secondParty).toContain('________________');
   });
 
   it('serves the demo contract as JSON through the Pages API handler without D1', async () => {
@@ -183,9 +266,19 @@ describe('contract API', () => {
     expect(body.nights).toBe(3);
     expect(body.rentAmount).toBe(21000);
     expect(body.propertyAddress).toContain('MB1-2-102');
+    expect((body as { propertyImageUrl?: string }).propertyImageUrl).toBe('/img/mb1-2-102.jpg');
+    expect((body as { propertyPageUrl?: string }).propertyPageUrl).toBe('https://perfectproperties.net/stay/mb1-2-102');
     const login = await handlePagesApi(new Request('https://preview.example/api/admin/contracts/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: 'perfect-dev' }),
     }), { STORE: 'd1' });
     expect(login.status).toBe(200);
+    const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const saved = await handlePagesApi(new Request('https://preview.example/api/admin/contracts/signature', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer perfect-dev' }, body: JSON.stringify({ signatureDataUrl: tiny }),
+    }), {});
+    expect(saved.status).toBe(200);
+    const again = await handlePagesApi(new Request('https://preview.example/api/contracts/sign/demo-mb1-2-102'), {});
+    const signedView = await again.json() as { firstPartySignatureDataUrl: string | null };
+    expect(signedView.firstPartySignatureDataUrl).toBe(tiny);
   });
 });
