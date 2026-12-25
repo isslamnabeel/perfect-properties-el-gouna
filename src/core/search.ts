@@ -15,6 +15,7 @@ export function fits(p: Property, s: SearchState): boolean {
   return (
     p.maxGuests >= s.guests &&
     (s.area === 'all' || p.area === s.area) &&
+    (s.kind === 'all' || p.kind === s.kind) &&
     p.bedrooms >= s.bedrooms &&
     p.bathrooms >= s.bathrooms &&
     fromPrice(p) <= s.maxBudget &&

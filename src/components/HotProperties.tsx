@@ -7,6 +7,7 @@ import { AREA_BY_KEY } from '../data/areas';
 import { contentLang, useI18n } from '../i18n';
 import { playClick } from '../hooks/useSound';
 import { Ico } from './Icons';
+import { PropertyImage } from './PropertyImage';
 
 const TAG = { hot: 'tag_hot', top: 'tag_top', value: 'tag_value' } as const;
 
@@ -71,7 +72,7 @@ export function HotProperties() {
                   : { transform: `translateX(${(out ? out.d : 1) * 60}%)`, opacity: 0, zIndex: 1, visibility: 'hidden', transition: 'none' };
               return (
                 <article key={p.id} className="sc" style={style} aria-hidden={!on} onClick={() => navigate(`/stay/${p.id}`)}>
-                  <img src={`/img/${p.image}.webp`} alt="" draggable={false} loading={k ? 'lazy' : 'eager'} />
+                  <PropertyImage src={p.image} width={1200} loading={k ? 'lazy' : 'eager'} sizes="(max-width: 640px) 90vw, 420px" />
                   <span className="ctag">{t(TAG[tag])}</span>
                   <div className="ov">
                     <span className="sar">{AREA_BY_KEY[p.area].text[cl].name}</span>

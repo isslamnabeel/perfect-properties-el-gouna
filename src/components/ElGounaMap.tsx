@@ -2,8 +2,15 @@ import type { AreaFilter, AreaKey } from '../core/types';
 import { AREAS } from '../data/areas';
 import { contentLang, useI18n } from '../i18n';
 
-/** Stylised El Gouna map (illustration, not to scale): Red Sea to the east, lagoons, the four areas as pins. */
-const P: Record<AreaKey, [number, number]> = { mangroovy: [560, 70], marina: [520, 150], westgolf: [250, 120], ancient: [330, 200] };
+/** Stylised El Gouna map (illustration, not to scale): Red Sea to the east, lagoons, neighbourhood pins. */
+const P: Record<AreaKey, [number, number]> = {
+  mangroovy: [560, 70], marina: [520, 150], westgolf: [250, 120], ancient: [330, 200],
+  downtown: [470, 108], newmarina: [545, 128], southmarina: [500, 172], kamaran: [200, 78],
+  sabina: [300, 88], scarab: [430, 142], tawila: [448, 162], shedwan: [278, 168],
+  whitevillas: [590, 92], thenines: [218, 148], southgolf: [232, 182], hills: [360, 62],
+  ancienthills: [338, 58], cyan: [400, 186], maraya: [176, 204], sholan: [412, 98],
+  uppernubia: [512, 198], oldnubia: [488, 214],
+};
 
 export function ElGounaMap({ area, onPick }: { area: AreaFilter; onPick: (a: AreaKey) => void }) {
   const { t, lang } = useI18n();
@@ -24,9 +31,9 @@ export function ElGounaMap({ area, onPick }: { area: AreaFilter; onPick: (a: Are
           return (
             <g key={a.key} className={`pin${area === a.key ? ' on' : ''}`} role="button" tabIndex={0} aria-label={a.text[cl].name}
               onClick={() => onPick(a.key)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onPick(a.key))}>
-              <circle className="halo" cx={cx} cy={cy} r={18} />
-              <circle className="dot" cx={cx} cy={cy} r={8} />
-              <text x={cx + 14} y={cy + 5}>{a.text[cl].name}</text>
+              <circle className="halo" cx={cx} cy={cy} r={14} />
+              <circle className="dot" cx={cx} cy={cy} r={6} />
+              <text x={cx + 10} y={cy + 4}>{a.text[cl].name}</text>
             </g>
           );
         })}

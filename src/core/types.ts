@@ -6,8 +6,18 @@
 /** ISO calendar date, `YYYY-MM-DD`, always interpreted in El Gouna local time (Africa/Cairo). */
 export type ISODate = string;
 
-export type AreaKey = 'mangroovy' | 'westgolf' | 'marina' | 'ancient';
+export const AREA_KEYS = [
+  'mangroovy', 'westgolf', 'marina', 'ancient',
+  'downtown', 'scarab', 'southmarina', 'newmarina', 'kamaran', 'sabina',
+  'tawila', 'whitevillas', 'cyan', 'shedwan', 'maraya', 'sholan',
+  'hills', 'ancienthills', 'uppernubia', 'oldnubia', 'thenines', 'southgolf',
+] as const;
+export type AreaKey = (typeof AREA_KEYS)[number];
 export type AreaFilter = AreaKey | 'all';
+
+export const PROPERTY_KINDS = ['apartment', 'townhouse', 'villa', 'chalet', 'penthouse'] as const;
+export type PropertyKind = (typeof PROPERTY_KINDS)[number];
+export type KindFilter = PropertyKind | 'all';
 
 /** Quick-filter features (homepage pills). */
 export type FeatureKey = 'sea' | 'pool' | 'marina' | 'golf' | 'family' | 'kite';
@@ -30,6 +40,16 @@ export interface LocalizedPropertyText {
   bestFor: string;
   /** Short description for cards. */
   description: string;
+  /** Longer copy for the property page. Falls back to description. */
+  details?: string;
+  /** Room and bedroom breakdown, cleaned of marketplace boilerplate. */
+  space?: string;
+}
+
+export interface PropertyPhoto {
+  url: string;
+  /** Original room / space caption, when the source listing provided one. */
+  room: string | null;
 }
 
 export interface SeasonalRate {
@@ -44,11 +64,17 @@ export interface SeasonalRate {
 export interface Property {
   id: string;
   area: AreaKey;
-  /** Main image file name in /public/img (without extension). */
+  /** Apartment, townhouse, villa, chalet or penthouse. */
+  kind: PropertyKind;
+  /** Main image: a file name in /public/img (without extension) or a full photo URL. */
   image: string;
   /** Progressive tour chapters: View -> Living -> Bedrooms -> Terrace & Pool. */
   gallery: { view: string; living: string; bedrooms: string; terrace: string };
+  /** Full photo gallery in the original listing order. Empty for the original sample homes. */
+  photos: PropertyPhoto[];
   bedrooms: number;
+  /** Sleeping beds, which can be more than the bedroom count. */
+  beds: number;
   bathrooms: number;
   maxGuests: number;
   /** Base nightly rate in EGP (single source of truth: server store). */
@@ -62,6 +88,8 @@ export interface Property {
   features: FeatureKey[];
   /** Deep Filter option keys this home matches. */
   deep: string[];
+  /** Guest-facing amenity labels. */
+  amenities: string[];
   rooms: Room[];
   text: Record<'en' | 'ar', LocalizedPropertyText>;
 
@@ -80,6 +108,7 @@ export interface SearchState {
   checkOut: ISODate | null;
   guests: number;
   area: AreaFilter;
+  kind: KindFilter;
   /** 0 = Any. */
   bedrooms: number;
   /** 0 = Any. */

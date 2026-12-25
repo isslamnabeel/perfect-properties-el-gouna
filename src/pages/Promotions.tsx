@@ -6,6 +6,7 @@ import { quote } from '../core/pricing';
 import type { UnbookedOffer } from '../core/promotions/autoRewards';
 import type { AreaFilter, NotifyChannel } from '../core/types';
 import { Ico } from '../components/Icons';
+import { PropertyImage } from '../components/PropertyImage';
 import { AREAS, AREA_BY_KEY } from '../data/areas';
 import { contentLang, useI18n } from '../i18n';
 import type { Key } from '../i18n/locales/en';
@@ -73,7 +74,7 @@ export default function Promotions() {
               const q = quote(p, o.start, o.end, { today, promotions });
               return (
                 <article className="offer" key={`${o.propertyId}-${o.start}`}>
-                  <img src={`/img/${p.image}.webp`} alt="" loading="lazy" />
+                  <PropertyImage src={p.image} width={720} />
                   <div className="ob">
                     <span className="dealtag">{t('promo_badge', { p: o.discountPct, r: t(`rule_${o.ruleId.replace('-', '_')}` as Key) })}</span>
                     <h4>{p.text[cl].name}</h4>
