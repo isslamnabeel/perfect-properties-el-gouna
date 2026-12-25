@@ -256,7 +256,7 @@ export default function ContractAdmin() {
                   )}
                 </div>
                 {c.status === 'signed' && (
-                  <div id={`pdf-${c.id}`} className="pdfsrc">
+                  <div id={`pdf-${c.id}`} className="pdfsrc csheet">
                     <ContractDocument
                       rendered={c.rendered}
                       signatureDataUrl={c.signature?.signatureDataUrl}
