@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { match, useLocation } from './app/router';
+import { match, navigate, useLocation } from './app/router';
 import { useApp } from './app/state';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -16,6 +16,8 @@ const Promotions = lazy(() => import('./pages/Promotions'));
 const Loyalty = lazy(() => import('./pages/Loyalty'));
 const SplitTrip = lazy(() => import('./pages/SplitTrip'));
 const ChatPage = lazy(() => import('./pages/ChatPage'));
+const ContractAdmin = lazy(() => import('./pages/ContractAdmin'));
+const ContractSign = lazy(() => import('./pages/ContractSign'));
 
 export function App() {
   const { path } = useLocation();
@@ -26,6 +28,10 @@ export function App() {
     document.body.classList.toggle('pp-home', home);
     return () => document.body.classList.remove('pp-home');
   }, [home]);
+  useEffect(() => {
+    if (path === '/contracts/admin' || path === '/contracts/admin/') navigate('/contract', { replace: true });
+    else if (path.startsWith('/sign/')) navigate(`/contract/${path.slice('/sign/'.length)}`, { replace: true });
+  }, [path]);
 
   // /chat is the standalone route for WhatsApp's in-app browser: brand bar + chat only.
   if (path === '/chat') {
@@ -33,6 +39,24 @@ export function App() {
       <>
         <Sprite />
         <Suspense fallback={null}><ChatPage /></Suspense>
+      </>
+    );
+  }
+
+  // Old contract URLs stay as aliases so previously shared WhatsApp links still open.
+  if (path === '/contracts/admin' || path === '/contracts/admin/' || path.startsWith('/sign/')) {
+    return null;
+  }
+
+  // /contract is Islam's contracts folder: hub + every signing link.
+  if (path === '/contract' || path === '/contract/' || path.startsWith('/contract/')) {
+    const token = path.startsWith('/contract/') ? decodeURIComponent(path.slice('/contract/'.length).replace(/\/$/, '')) : '';
+    return (
+      <>
+        <Sprite />
+        <Suspense fallback={null}>
+          {token ? <ContractSign token={token} /> : <ContractAdmin />}
+        </Suspense>
       </>
     );
   }

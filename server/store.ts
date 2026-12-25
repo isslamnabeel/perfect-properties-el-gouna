@@ -5,7 +5,8 @@
  * For production, implement `Store` (src/core/store.ts) on a database; nothing else changes.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { MemoryContractRepo, type RentalContract } from '../src/core/contracts';
 import { MemoryStore, type ChatSession, type SplitTripConfig } from '../src/core/store';
 import type { AutoRewardsConfig } from '../src/core/promotions/autoRewards';
 import type { Booking, NotifyRequest, Property } from '../src/core/types';
@@ -62,4 +63,33 @@ export function createStore() {
   if (process.env.STORE === 'memory') return new FileStore(null);
   mkdirSync(dir, { recursive: true });
   return new FileStore(join(dir, 'store.json'));
+}
+
+/** Node persistence for rental agreements. Memory when STORE=memory; otherwise DATA_DIR/contracts.json. */
+export class FileContractRepo extends MemoryContractRepo {
+  constructor(private file: string | null) {
+    super();
+    if (file && existsSync(file)) {
+      const snap = JSON.parse(readFileSync(file, 'utf8')) as RentalContract[];
+      snap.forEach((c) => this.items.set(c.id, c));
+    }
+  }
+  override async save(c: RentalContract) {
+    await super.save(c);
+    this.persist();
+  }
+  persist() {
+    if (!this.file) return;
+    mkdirSync(dirname(this.file), { recursive: true });
+    const tmp = this.file + '.tmp';
+    writeFileSync(tmp, JSON.stringify([...this.items.values()]));
+    renameSync(tmp, this.file);
+  }
+}
+
+export function createNodeContractRepo() {
+  if (process.env.STORE === 'memory') return new FileContractRepo(null);
+  const dir = process.env.DATA_DIR ?? 'data/runtime';
+  mkdirSync(dir, { recursive: true });
+  return new FileContractRepo(join(dir, 'contracts.json'));
 }
