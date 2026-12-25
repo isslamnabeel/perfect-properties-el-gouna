@@ -60,12 +60,7 @@ export default function ContractSign({ token }: { token: string }) {
   }, [token]);
 
   const propertyPreview = data?.propertyImageUrl && data.propertyPageUrl
-    ? {
-        imageUrl: data.propertyImageUrl,
-        pageUrl: data.propertyPageUrl,
-        name: data.propertyLabel.includes('MB1-2-102') ? 'بنتهاوس MB1-2-102 — أبو تيج مارينا، الجونة' : data.propertyLabel,
-        location: 'أبو تيج مارينا، الجونة',
-      }
+    ? { imageUrl: data.propertyImageUrl, pageUrl: data.propertyPageUrl, name: data.propertyLabel, location: 'أبوتيج مارينا، الجونة' }
     : null;
 
   const highlight = data ? [
@@ -110,7 +105,7 @@ export default function ContractSign({ token }: { token: string }) {
 
   if (data.status === 'signed' && data.signature) {
     return (
-      <div className="cpage csign" dir="rtl" lang="ar">
+      <div className="cpage" dir="rtl" lang="ar">
         <header className="chatbar">
           <img src="/assets/logo-mark.png" alt="" width={30} height={40} />
           <span className="word" aria-label="Perfect Properties" />
@@ -126,7 +121,7 @@ export default function ContractSign({ token }: { token: string }) {
               <button type="button" className="btn2" onClick={() => pdfRef.current && printContract(pdfRef.current)}>طباعة</button>
             </div>
           </section>
-          <div ref={pdfRef} className="csheet">
+          <div ref={pdfRef} className="ccard">
             <ContractDocument rendered={data.rendered} summary={highlight} propertyPreview={propertyPreview} signatureDataUrl={data.signature.signatureDataUrl} firstPartySignatureDataUrl={data.firstPartySignatureDataUrl} audit={{ signedAtCairo: data.signature.signedAtCairo }} />
           </div>
         </div>
@@ -135,19 +130,18 @@ export default function ContractSign({ token }: { token: string }) {
   }
 
   return (
-    <div className="cpage csign" dir="rtl" lang="ar">
+    <div className="cpage" dir="rtl" lang="ar">
       <header className="chatbar">
         <img src="/assets/logo-mark.png" alt="" width={30} height={40} />
         <span className="word" aria-label="Perfect Properties" />
         <strong>توقيع عقد الإيجار</strong>
       </header>
       <div className="cwrap">
-        <div className="csheet">
+        <div className="ccard">
           <ContractDocument rendered={data.rendered} summary={highlight} propertyPreview={propertyPreview} firstPartySignatureDataUrl={data.firstPartySignatureDataUrl} />
         </div>
-        <form className="csheet form" onSubmit={submit}>
-          <h2 className="csec-h">بيانات الطرف الثاني</h2>
-          <p className="fine w">أدخل بياناتك ثم وقّع العقد.</p>
+        <form className="ccard form" onSubmit={submit}>
+          <h2>بيانات الطرف الثاني والتوقيع</h2>
           <label className="w">الاسم الكامل<input value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required autoComplete="name" /></label>
           <label className="w">الرقم القومي أو رقم جواز السفر<input value={form.nationalId} onChange={(e) => setForm({ ...form, nationalId: e.target.value })} required /></label>
           <label className="w">العنوان<input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} required autoComplete="street-address" /></label>

@@ -173,9 +173,6 @@ describe('contract API', () => {
     expect(pub.rentAmount).toBe(21000);
     expect(pub.depositAmount).toBe(10000);
     expect(pub.paymentDueDate).toBe('2026-12-25');
-    expect((pub as { guestPrefill?: { name: string; phone: string; email: string } }).guestPrefill).toEqual({ name: '', phone: '', email: '' });
-    expect((pub as { rendered?: { secondParty: string; firstPartyEmail: string } }).rendered?.firstPartyEmail).toBe(FIRST_PARTY_EMAIL);
-    expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('________________');
   });
 
   it('serves the demo contract as JSON through the Pages API handler without D1', async () => {

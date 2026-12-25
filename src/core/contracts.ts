@@ -282,11 +282,7 @@ export function buildDemoContract(now: Date = new Date()): RentalContract {
 /** Insert the unsigned sample, or reset it so the demo link can be signed again. */
 export async function ensureDemoContract(repo: ContractRepo, opts: { reset?: boolean } = {}) {
   const existing = await repo.getByToken(DEMO_CONTRACT_TOKEN);
-  if (!existing || opts.reset) {
-    await repo.save(buildDemoContract());
-  } else if (existing.status === 'pending' && (existing.guestPrefill.name || existing.guestPrefill.phone || existing.guestPrefill.email)) {
-    await repo.save({ ...existing, guestPrefill: { name: '', phone: '', email: '' }, signature: null });
-  }
+  if (!existing || opts.reset) await repo.save(buildDemoContract());
   return (await repo.getByToken(DEMO_CONTRACT_TOKEN))!;
 }
 
