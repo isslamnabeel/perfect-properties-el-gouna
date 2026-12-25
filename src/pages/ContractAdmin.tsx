@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { nightsBetween } from '../core/dates';
 import {
-  CONTRACT_CURRENCIES, DEMO_SIGN_PATH, FIRST_PARTY_EMAIL, PROPERTY_PRESETS, formatArabicDate, formatMoney, toEastern, whatsappShareUrl,
+  CONTRACT_CURRENCIES, DEMO_MB35_SIGN_PATH, DEMO_SIGN_PATH, FIRST_PARTY_EMAIL, PROPERTY_PRESETS, formatArabicDate, formatMoney, toEastern, whatsappShareUrl,
   type ContractCurrency, type PropertyPresetId,
 } from '../core/contracts';
 import { ContractDocument } from '../components/ContractDocument';
@@ -61,6 +61,8 @@ export default function ContractAdmin() {
     guestName: '',
     guestPhone: '',
     guestEmail: '',
+    guestNationalId: '',
+    guestAddress: '',
   });
 
   const nights = form.checkIn && form.checkOut && form.checkOut > form.checkIn ? nightsBetween(form.checkIn, form.checkOut) : 0;
@@ -171,9 +173,12 @@ export default function ContractAdmin() {
           <h2>عينة جاهزة للتجربة</h2>
           <p className="fine">{demo?.status === 'signed' ? 'عينة MB1-2-102 موقّعة. اضغط إعادة الضبط لتعود غير موقّعة ويمكن تجربتها من جديد.' : 'عقد بنتهاوس MB1-2-102 غير موقّع. افتح الرابط من الموبايل، املأ بيانات الضيف، ارفع صورة، ووقّع بإصبعك.'}</p>
           <p className="clink">{meta?.demoSignPath ?? DEMO_SIGN_PATH}</p>
+          <p className="clink">{DEMO_MB35_SIGN_PATH}</p>
           <div className="cacts">
             <a className="btn" href={meta?.demoSignPath ?? DEMO_SIGN_PATH}>فتح عقد العينة</a>
+            <a className="btn2" href={DEMO_MB35_SIGN_PATH}>فتح عقد MB35-0-104</a>
             <button type="button" className="btn2" onClick={() => copy(meta?.demoSignPath ?? DEMO_SIGN_PATH)}>نسخ رابط العينة</button>
+            <button type="button" className="btn2" onClick={() => copy(DEMO_MB35_SIGN_PATH)}>نسخ رابط MB35</button>
             <button type="button" className="btn2" onClick={async () => {
               if (!token) return;
               await resetDemoContract(token);
@@ -213,6 +218,8 @@ export default function ContractAdmin() {
           </label>
           <label>مبلغ التأمين المسترد<input type="number" min={0} value={form.depositAmount} onChange={(e) => setForm({ ...form, depositAmount: Number(e.target.value) })} required /></label>
           <label>اسم الضيف (اختياري)<input value={form.guestName} onChange={(e) => setForm({ ...form, guestName: e.target.value })} /></label>
+          <label>الرقم القومي للضيف (اختياري)<input value={form.guestNationalId} onChange={(e) => setForm({ ...form, guestNationalId: e.target.value })} /></label>
+          <label className="w">عنوان الضيف (اختياري)<input value={form.guestAddress} onChange={(e) => setForm({ ...form, guestAddress: e.target.value })} /></label>
           <label>واتساب / هاتف الضيف (اختياري)<input value={form.guestPhone} onChange={(e) => setForm({ ...form, guestPhone: e.target.value })} inputMode="tel" /></label>
           <label className="w">بريد الضيف (اختياري)<input type="email" value={form.guestEmail} onChange={(e) => setForm({ ...form, guestEmail: e.target.value })} /></label>
           {err && <p className="err w">{err}</p>}

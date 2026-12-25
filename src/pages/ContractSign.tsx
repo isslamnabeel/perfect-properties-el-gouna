@@ -24,7 +24,7 @@ type PublicContract = {
   propertyImageUrl: string | null;
   propertyPageUrl: string | null;
   firstPartySignatureDataUrl: string | null;
-  guestPrefill: { name: string; phone: string; email: string };
+  guestPrefill: { name: string; phone: string; email: string; nationalId?: string; address?: string };
   rendered: RenderedContract;
   signature: {
     fullName: string; nationalId: string; address: string; phone: string; email: string;
@@ -50,9 +50,9 @@ export default function ContractSign({ token }: { token: string }) {
         setData(c);
         setForm({
           fullName: c.signature?.fullName || c.guestPrefill.name,
-          nationalId: c.signature?.nationalId || '',
-          address: c.signature?.address || '',
-          phone: c.signature?.phone || c.guestPrefill.phone,
+          nationalId: c.signature?.nationalId || c.guestPrefill.nationalId || '',
+          address: c.signature?.address || c.guestPrefill.address || '',
+          phone: c.signature?.phone || '',
           email: c.signature?.email || c.guestPrefill.email,
         });
       })

@@ -37,6 +37,8 @@ export interface ContractGuestPrefill {
   name: string;
   phone: string;
   email: string;
+  nationalId?: string;
+  address?: string;
 }
 
 export interface ContractSignature {
@@ -97,6 +99,8 @@ export interface CreateContractInput {
   guestName?: string;
   guestPhone?: string;
   guestEmail?: string;
+  guestNationalId?: string;
+  guestAddress?: string;
   propertyImageUrl?: string;
   propertyPageUrl?: string;
 }
@@ -258,8 +262,32 @@ export function resolveProperty(input: CreateContractInput): { preset: PropertyP
 /** Fixed sample signing token so Islam can open a ready penthouse contract on his phone. */
 export const DEMO_CONTRACT_TOKEN = 'demo-mb1-2-102';
 export const DEMO_CONTRACT_ID = 'CTR-DEMO-MB1-2-102';
+export const DEMO_MB35_TOKEN = 'demo-mb35-0-104';
+export const DEMO_MB35_ID = 'CTR-DEMO-MB35-0-104';
 export const CONTRACT_HUB_PATH = '/contract';
 export const DEMO_SIGN_PATH = `/contract/${DEMO_CONTRACT_TOKEN}`;
+export const DEMO_MB35_SIGN_PATH = `/contract/${DEMO_MB35_TOKEN}`;
+
+const DEMO_TENANT = {
+  guestName: 'شيريهان أحمد فؤاد دسوقي',
+  guestAddress: '22 شارع الشهيد محمد قناية، قسم النزهة، القاهرة',
+  guestNationalId: '28211078800603',
+  guestPhone: '',
+} as const;
+
+export function normalizeGuestPrefill(prefill?: Partial<ContractGuestPrefill> | null): ContractGuestPrefill {
+  return {
+    name: prefill?.name ?? '',
+    phone: prefill?.phone ?? '',
+    email: prefill?.email ?? '',
+    nationalId: prefill?.nationalId ?? '',
+    address: prefill?.address ?? '',
+  };
+}
+
+function stampDemo(created: RentalContract, id: string, token: string): RentalContract {
+  return { ...created, id, token, status: 'pending', signature: null, guestPrefill: normalizeGuestPrefill(created.guestPrefill) };
+}
 
 export function buildDemoContract(now: Date = new Date()): RentalContract {
   const created = buildContract({
@@ -275,14 +303,57 @@ export function buildDemoContract(now: Date = new Date()): RentalContract {
     currency: 'EGP',
     paymentDueDate: '2026-12-25',
     depositAmount: 10000,
+    ...DEMO_TENANT,
   }, now);
-  return { ...created, id: DEMO_CONTRACT_ID, token: DEMO_CONTRACT_TOKEN, status: 'pending', signature: null };
+  return stampDemo(created, DEMO_CONTRACT_ID, DEMO_CONTRACT_TOKEN);
 }
 
-/** Insert the unsigned sample, or reset it so the demo link can be signed again. */
+export function buildDemoMb35Contract(now: Date = new Date()): RentalContract {
+  const created = buildContract({
+    preset: 'custom',
+    propertyLabel: 'MB35-0-104 — المارينا الجديدة، الجونة',
+    propertyAddress: 'شقة رقم MB35-0-104، المارينا الجديدة، الجونة، محافظة البحر الأحمر، جمهورية مصر العربية',
+    agreementDate: '2026-12-25',
+    checkIn: '2027-01-06',
+    checkOut: '2027-01-09',
+    adults: 2,
+    children: 3,
+    petsAllowed: false,
+    rentAmount: 21000,
+    currency: 'EGP',
+    paymentDueDate: '2026-12-25',
+    depositAmount: 10000,
+    ...DEMO_TENANT,
+  }, now);
+  return stampDemo(created, DEMO_MB35_ID, DEMO_MB35_TOKEN);
+}
+
+function demoNeedsRefresh(existing: RentalContract, seed: RentalContract) {
+  if (existing.status !== 'pending' || existing.signature) return false;
+  const prefill = normalizeGuestPrefill(existing.guestPrefill);
+  return prefill.name !== seed.guestPrefill.name
+    || prefill.address !== seed.guestPrefill.address
+    || prefill.nationalId !== seed.guestPrefill.nationalId
+    || prefill.phone !== ''
+    || existing.checkIn !== seed.checkIn
+    || existing.checkOut !== seed.checkOut
+    || existing.propertyLabel !== seed.propertyLabel
+    || existing.propertyAddress !== seed.propertyAddress;
+}
+
+async function ensureOneDemo(repo: ContractRepo, seed: RentalContract, reset: boolean) {
+  const existing = await repo.getByToken(seed.token);
+  if (!existing || reset || demoNeedsRefresh(existing, seed)) {
+    await repo.save({ ...seed, createdAt: existing?.createdAt ?? seed.createdAt });
+  }
+  return (await repo.getByToken(seed.token))!;
+}
+
+/** Insert the unsigned samples, or reset them so the demo links can be signed again. */
 export async function ensureDemoContract(repo: ContractRepo, opts: { reset?: boolean } = {}) {
-  const existing = await repo.getByToken(DEMO_CONTRACT_TOKEN);
-  if (!existing || opts.reset) await repo.save(buildDemoContract());
+  const reset = !!opts.reset;
+  await ensureOneDemo(repo, buildDemoContract(), reset);
+  await ensureOneDemo(repo, buildDemoMb35Contract(), reset);
   return (await repo.getByToken(DEMO_CONTRACT_TOKEN))!;
 }
 
@@ -327,11 +398,13 @@ export function buildContract(input: CreateContractInput, now: Date = new Date()
     depositAmount,
     propertyImageUrl: (input.propertyImageUrl ?? (property.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].imageUrl : '') ?? '').trim() || null,
     propertyPageUrl: (input.propertyPageUrl ?? (property.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].pageUrl : '') ?? '').trim() || null,
-    guestPrefill: {
+    guestPrefill: normalizeGuestPrefill({
       name: (input.guestName ?? '').trim(),
       phone: (input.guestPhone ?? '').trim(),
       email: guestEmail,
-    },
+      nationalId: (input.guestNationalId ?? '').trim(),
+      address: (input.guestAddress ?? '').trim(),
+    }),
     signature: null,
   };
 }
@@ -398,11 +471,12 @@ const blank = '________________';
 
 export function renderContract(c: RentalContract): RenderedContract {
   const g = c.signature;
-  const name = g?.fullName || c.guestPrefill.name || blank;
-  const nid = g?.nationalId || blank;
-  const address = g?.address || blank;
-  const phone = g?.phone || c.guestPrefill.phone || blank;
-  const email = g?.email || c.guestPrefill.email || '';
+  const prefill = normalizeGuestPrefill(c.guestPrefill);
+  const name = g?.fullName || prefill.name || blank;
+  const nid = g?.nationalId || prefill.nationalId || blank;
+  const address = g?.address || prefill.address || blank;
+  const phone = g?.phone || prefill.phone || blank;
+  const email = g?.email || prefill.email || '';
   const pets = c.petsAllowed ? 'مسموح باصطحاب حيوان أليف.' : 'غير مسموح باصطحاب حيوان أليف.';
   const rent = formatMoney(c.rentAmount, c.currency);
   const deposit = formatMoney(c.depositAmount, c.currency);
@@ -573,7 +647,7 @@ export function publicContractView(c: RentalContract, firstPartySignatureDataUrl
     depositAmount: c.depositAmount,
     propertyImageUrl: c.propertyImageUrl || (c.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].imageUrl ?? null : null),
     propertyPageUrl: c.propertyPageUrl || (c.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].pageUrl ?? null : null),
-    guestPrefill: c.guestPrefill,
+    guestPrefill: normalizeGuestPrefill(c.guestPrefill),
     rendered,
     signature: c.signature
       ? {

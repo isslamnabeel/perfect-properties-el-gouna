@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FIRST_PARTY_EMAIL, ANNEXES, DEMO_CONTRACT_TOKEN, applySignature, buildContract, publicContractView, renderContract,
+  FIRST_PARTY_EMAIL, ANNEXES, DEMO_CONTRACT_TOKEN, DEMO_MB35_TOKEN, applySignature, buildContract, publicContractView, renderContract,
 } from '../src/core/contracts';
 import { MemoryStore } from '../src/core/store';
 import { buildSampleProperties } from '../src/data/properties';
@@ -173,6 +173,55 @@ describe('contract API', () => {
     expect(pub.rentAmount).toBe(21000);
     expect(pub.depositAmount).toBe(10000);
     expect(pub.paymentDueDate).toBe('2026-12-25');
+    expect((pub as { guestPrefill?: { name: string; address?: string; nationalId?: string; phone: string } }).guestPrefill).toEqual({
+      name: 'شيريهان أحمد فؤاد دسوقي',
+      phone: '',
+      email: '',
+      nationalId: '28211078800603',
+      address: '22 شارع الشهيد محمد قناية، قسم النزهة، القاهرة',
+    });
+    expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('شيريهان أحمد فؤاد دسوقي');
+    expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('28211078800603');
+    expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('________________');
+  });
+
+  it('seeds the second unsigned demo contract for MB35-0-104', async () => {
+    const a = app();
+    const view = await a.request(`/api/contracts/sign/${DEMO_MB35_TOKEN}`);
+    expect(view.status).toBe(200);
+    const pub = await view.json() as {
+      status: string; propertyLabel: string; propertyAddress: string; checkIn: string; checkOut: string; nights: number;
+      adults: number; children: number; rentAmount: number; depositAmount: number; currency: string;
+      guestPrefill: { name: string; phone: string; nationalId?: string; address?: string };
+      rendered: { secondParty: string; firstPartyEmail: string };
+      signature: null;
+    };
+    expect(pub.status).toBe('pending');
+    expect(pub.propertyLabel).toBe('MB35-0-104 — المارينا الجديدة، الجونة');
+    expect(pub.propertyAddress).toBe('شقة رقم MB35-0-104، المارينا الجديدة، الجونة، محافظة البحر الأحمر، جمهورية مصر العربية');
+    expect(pub.checkIn).toBe('2027-01-06');
+    expect(pub.checkOut).toBe('2027-01-09');
+    expect(pub.nights).toBe(3);
+    expect(pub.adults).toBe(2);
+    expect(pub.children).toBe(3);
+    expect(pub.rentAmount).toBe(21000);
+    expect(pub.depositAmount).toBe(10000);
+    expect(pub.currency).toBe('EGP');
+    expect(pub.guestPrefill.name).toBe('شيريهان أحمد فؤاد دسوقي');
+    expect(pub.guestPrefill.address).toBe('22 شارع الشهيد محمد قناية، قسم النزهة، القاهرة');
+    expect(pub.guestPrefill.nationalId).toBe('28211078800603');
+    expect(pub.guestPrefill.phone).toBe('');
+    expect(pub.signature).toBeNull();
+    expect(pub.rendered.firstPartyEmail).toBe(FIRST_PARTY_EMAIL);
+    expect(pub.rendered.secondParty).toContain('شيريهان أحمد فؤاد دسوقي');
+  });
+
+  it('fills national ID and address from guest prefill on older rows that omit those fields', () => {
+    const c = sample();
+    const legacy = { ...c, guestPrefill: { name: 'ضيف قديم', phone: '', email: '' } };
+    const rendered = renderContract(legacy);
+    expect(rendered.secondParty).toContain('ضيف قديم');
+    expect(rendered.secondParty).toContain('________________');
   });
 
   it('serves the demo contract as JSON through the Pages API handler without D1', async () => {
