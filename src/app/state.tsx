@@ -48,7 +48,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [search, setSearchState] = useState<SearchState>(() => {
     const w = nextWeekend(today);
-    return { checkIn: w.checkIn, checkOut: w.checkOut, guests: 2, area: 'all', bedrooms: 0, bathrooms: 0, maxBudget: BUDGET_MAX, features: [], deep: [] };
+    return { checkIn: w.checkIn, checkOut: w.checkOut, guests: 2, area: 'all', kind: 'all', bedrooms: 0, bathrooms: 0, maxBudget: BUDGET_MAX, features: [], deep: [] };
   });
   const [currency, setCur] = useState<Currency>(() => (['EGP', 'EUR', 'USD'].includes(get('pp-cur', 'EGP')) ? (get('pp-cur', 'EGP') as Currency) : 'EGP'));
   const [favs, setFavs] = useState<Set<string>>(() => new Set(get('pp-favs', '').split(',').filter(Boolean)));

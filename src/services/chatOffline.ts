@@ -12,9 +12,27 @@ import type { ChatReply, ChatRequest } from './partnerApi';
 
 const AREA_WORDS: Record<AreaKey, RegExp> = {
   mangroovy: /mangroov|مانجروف|kite|كايت/i,
-  westgolf: /west\s*golf|ويست|golf|جولف/i,
-  marina: /marina|مارينا|abu\s*tig|أبو تيج|ابو تيج/i,
-  ancient: /ancient|أنشنت|انشنت/i,
+  westgolf: /west\s*golf|ويست جولف|steigenberger|شتايجنبرجر/i,
+  marina: /abu\s*tig|أبو تيج|ابو تيج/i,
+  ancient: /ancient\s*sands|أنشنت ساندز|انشنت ساندز/i,
+  downtown: /downtown|down town|وسط البلد|كا فر|kafr/i,
+  newmarina: /new\s*marina|المارينا الجديدة|مارينا الجديدة/i,
+  southmarina: /south\s*marina|ساوث مارينا/i,
+  kamaran: /kamaran|كاماران/i,
+  sabina: /sabina|سابينا/i,
+  scarab: /scarab|سكاراب/i,
+  tawila: /tawila|تاويلا/i,
+  whitevillas: /white\s*villas?|وايت فيلا/i,
+  cyan: /\bcyan\b|سايان/i,
+  shedwan: /shedwan|شدوان/i,
+  maraya: /maraya|ماريا/i,
+  sholan: /sholan|شولان/i,
+  hills: /\bhills\b|هيلز/i,
+  ancienthills: /ancient\s*hills|أنشنت هيلز|انشنت هيلز/i,
+  uppernubia: /upper\s*nubia|النوبيا العليا/i,
+  oldnubia: /old\s*nubia|nubian|النوبيا القديمة|نوبي/i,
+  thenines: /the\s*nines|\bnines\b|ذا ناينز/i,
+  southgolf: /south\s*golf|ساوث جولف/i,
 };
 
 const arDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));

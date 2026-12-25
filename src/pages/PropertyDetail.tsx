@@ -5,10 +5,12 @@ import { freeCancelUntil, isFree } from '../core/availability';
 import { nightsBetween } from '../core/dates';
 import { nightlyRate } from '../core/pricing';
 import { promotedNights } from '../core/promotions/autoRewards';
-import type { ISODate } from '../core/types';
+import type { ISODate, PropertyPhoto } from '../core/types';
 import { Calendar, pickRange } from '../components/Calendar';
 import { Ico, StarfishSvg } from '../components/Icons';
+import { PropertyImage } from '../components/PropertyImage';
 import { AREA_BY_KEY } from '../data/areas';
+import { imgSrc, photoUrl } from '../data/images';
 import { prefersReducedMotion } from '../hooks/useTheme';
 import { contentLang, useI18n } from '../i18n';
 import type { Key } from '../i18n/locales/en';
@@ -26,6 +28,7 @@ export default function PropertyDetail({ id }: { id: string }) {
   const [stage, setStage] = useState<'in' | 'out'>('in');
   const [calBase, setCalBase] = useState<ISODate>(search.checkIn ?? today);
   const [spin, setSpin] = useState(false);
+  const [lightbox, setLightbox] = useState<number | null>(null);
   const refs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
@@ -48,6 +51,13 @@ export default function PropertyDetail({ id }: { id: string }) {
   const cx = checkIn ? freeCancelUntil(p, checkIn) : null;
   const d = p.text[cl];
   const areaName = AREA_BY_KEY[p.area].text[cl].name;
+  const galleryPhotos: PropertyPhoto[] = (p.photos?.length ? p.photos : [{ url: photoUrl(p.image), room: null }]).map((ph) => (typeof ph === 'string' ? { url: ph, room: null } : ph));
+  const galleryGroups = galleryPhotos.reduce<{ room: string | null; start: number; photos: PropertyPhoto[] }[]>((groups, ph, i) => {
+    const last = groups[groups.length - 1];
+    if (last && last.room === (ph.room ?? null)) last.photos.push(ph);
+    else groups.push({ room: ph.room ?? null, start: i, photos: [ph] });
+    return groups;
+  }, []);
 
   const pick = (day: ISODate) => {
     const r = pickRange(day, { checkIn, checkOut, stage });
@@ -80,11 +90,25 @@ export default function PropertyDetail({ id }: { id: string }) {
         <span className="kick">{areaName}</span>
         <h1 className="pdt">{d.name}</h1>
         <p className="pdm">
-          <span className="rt3"><span className="st" aria-hidden="true">★</span> {p.rating.toFixed(2)} <small>({cnt(p.reviewCount, 'review')})</small></span>
+          {p.reviewCount > 0 && <span className="rt3"><span className="st" aria-hidden="true">★</span> {p.rating.toFixed(2)} <small>({cnt(p.reviewCount, 'review')})</small></span>}
+          <span>{t(`df_${p.kind}` as Key)}</span>
           <span>{t('sleeps', { n: p.maxGuests })}</span>
           <span>{cnt(p.bedrooms, 'bed')}</span>
+          <span>{t('beds_n', { n: p.beds })}</span>
           <span>{cnt(p.bathrooms, 'bath')}</span>
         </p>
+        <div className="pdd">{(d.details ?? d.description).split(/\n\n+/).map((para) => <p key={para.slice(0, 48)}>{para}</p>)}</div>
+        {(d.space || p.text.en.space) && (
+          <section className="spaceblk" aria-labelledby="spaceT">
+            <h2 id="spaceT">{t('space_title')}</h2>
+            {(d.space || p.text.en.space || '').split(/\n\n+/).map((para) => <p key={para.slice(0, 48)}>{para}</p>)}
+          </section>
+        )}
+        {(p.amenities?.length ?? 0) > 0 && (
+          <ul className="amen">
+            {p.amenities.map((a) => <li key={a}>{a}</li>)}
+          </ul>
+        )}
       </div>
 
       <nav className="chbar" aria-label={d.name}>
@@ -98,7 +122,9 @@ export default function PropertyDetail({ id }: { id: string }) {
       <div className="wrap tour">
         {CHAPTERS.map((c, i) => (
           <section key={c} className="chap" data-ch={c} ref={(el) => { refs.current[c] = el; }} aria-labelledby={`ch-${c}`}>
-            <img src={`/img/${p.gallery[c]}.webp`} alt="" loading={i ? 'lazy' : 'eager'} width={1200} height={800} />
+            <button type="button" className="chapimg" onClick={() => setLightbox(Math.max(0, galleryPhotos.findIndex((ph) => ph.url === p.gallery[c])))} aria-label={t('gallery_open')}>
+              <PropertyImage src={p.gallery[c]} width={1200} height={800} loading={i ? 'lazy' : 'eager'} sizes="(max-width: 759px) 100vw, 60vw" />
+            </button>
             <div className="chtx">
               <span className="chn">{String(i + 1).padStart(2, '0')}</span>
               <h2 id={`ch-${c}`}>{t(`ch_${c}` as Key)}</h2>
@@ -107,6 +133,40 @@ export default function PropertyDetail({ id }: { id: string }) {
           </section>
         ))}
       </div>
+
+      {galleryPhotos.length > 0 && (
+        <section className="wrap gal" aria-labelledby="galT">
+          <h2 id="galT">{t('gallery_title')}</h2>
+          {galleryGroups.map((group) => (
+            <div className="galgrp" key={`${group.room ?? 'photos'}-${group.start}`}>
+              {group.room && <h3>{group.room}</h3>}
+              <div className="galg">
+                {group.photos.map((ph, j) => {
+                  const i = group.start + j;
+                  return (
+                    <button key={ph.url + i} type="button" className="galth" onClick={() => setLightbox(i)} aria-label={ph.room ? `${t('gallery_open')}: ${ph.room}` : t('gallery_open')}>
+                      <PropertyImage src={ph.url} full loading="lazy" height={480} alt={ph.room ?? ''} />
+                      {ph.room && <span className="galcap">{ph.room}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {lightbox !== null && galleryPhotos.length > 0 && (
+        <div className="lb" role="dialog" aria-modal="true" aria-label={t('gallery_title')} onClick={() => setLightbox(null)}>
+          <button type="button" className="ibtn lbx" aria-label={t('close')} onClick={() => setLightbox(null)}><Ico id="x" /></button>
+          <button type="button" className="lbn prev" aria-label={t('prev_m')} onClick={(e) => { e.stopPropagation(); setLightbox((lightbox + galleryPhotos.length - 1) % galleryPhotos.length); }}><Ico id="chev" className="ico prevI" /></button>
+          <figure onClick={(e) => e.stopPropagation()}>
+            <img src={imgSrc(galleryPhotos[lightbox].url, 2560)} alt={galleryPhotos[lightbox].room ?? ''} referrerPolicy="no-referrer" />
+            {galleryPhotos[lightbox].room && <figcaption>{galleryPhotos[lightbox].room}</figcaption>}
+          </figure>
+          <button type="button" className="lbn next" aria-label={t('next_m')} onClick={(e) => { e.stopPropagation(); setLightbox((lightbox + 1) % galleryPhotos.length); }}><Ico id="chev" className="ico nextI" /></button>
+        </div>
+      )}
 
       <section className="wrap pdcal" id="calendar" aria-labelledby="calT">
         <div className="pdcal-g">

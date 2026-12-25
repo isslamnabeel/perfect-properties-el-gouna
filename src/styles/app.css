@@ -84,6 +84,41 @@ html.dark .hot-sec .ghd .hint{color:#EAF2F2;background:rgba(11,31,38,.7)}
 .dsec{display:grid;gap:8px}
 .dchips{display:flex;flex-wrap:wrap;gap:8px 10px}
 
+/* Homes catalogue: a wrapping grid so every unit is easy to browse on mobile and desktop. */
+.homefilters{display:grid;gap:10px;margin:0 0 18px}
+.hfrow{display:flex;flex-wrap:wrap;gap:8px}
+#homes .homes{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;overflow:visible;scroll-snap-type:none;padding:12px 0 8px;margin:0}
+#homes .homes>.hc2{flex:none;width:auto;min-width:0}
+#homes .harr{display:none}
+@media (max-width:1023px){#homes .homes{grid-template-columns:repeat(2,1fr);gap:18px}}
+@media (max-width:640px){#homes .homes{grid-template-columns:1fr;gap:16px;margin-inline:0;padding-inline:0}}
+.pdd{margin:12px 0 0;color:var(--sub);max-width:72ch;line-height:1.6}
+.amen{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:14px 0 0}
+.amen li{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13.5px;color:var(--txt)}
+.chapimg{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.chapimg img,.chap img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;box-shadow:0 10px 31px 0 rgba(7,40,60,.10)}
+.gal{padding-top:clamp(28px,5vw,56px)}
+.gal h2{font-size:clamp(26px,3vw,36px);margin:0 0 16px}
+.galgrp{margin:0 0 22px}
+.galgrp h3{margin:0 0 10px;font-size:18px;font-weight:600;color:var(--head)}
+.galg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.galth{padding:0;border:0;background:none;border-radius:6px;overflow:hidden;cursor:zoom-in;display:grid;gap:6px;text-align:start}
+.galth img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.galcap{font-size:13px;color:var(--sub);padding:0 2px 4px}
+.spaceblk{margin-top:18px;max-width:72ch}
+.spaceblk h2{font-size:22px;margin:0 0 8px}
+.spaceblk p,.pdd p{margin:0 0 10px;color:var(--sub);line-height:1.6}
+.lb figure{margin:0;display:grid;gap:8px;justify-items:center}
+.lb figcaption{color:#fff;font-size:14px}
+@media (max-width:900px){.galg{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:640px){.galg{grid-template-columns:repeat(2,1fr);gap:8px}}
+.lb{position:fixed;inset:0;z-index:80;background:rgba(8,22,28,.92);display:grid;place-items:center;padding:56px 16px 24px}
+.lb img{max-width:min(1200px,100%);max-height:86vh;width:auto;height:auto;object-fit:contain;border-radius:6px}
+.lbx{position:absolute;top:12px;inset-inline-end:12px;background:#fff}
+.lbn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:99px;background:#fff;display:grid;place-items:center}
+.lbn.prev{inset-inline-start:12px}.lbn.next{inset-inline-end:12px}
+.lcp{max-height:min(52vh,420px);overflow:auto}
+
 /* Auto Rewards tag on cards */
 .dealtag{display:inline-block;background:#C9501A;color:#fff;font-size:12.5px;font-weight:600;border-radius:99px;padding:3px 10px;line-height:1.5}
 #homes .hc2 .dealtag{position:absolute;z-index:1;top:52px;inset-inline-start:14px}

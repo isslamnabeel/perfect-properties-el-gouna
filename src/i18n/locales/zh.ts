@@ -16,7 +16,7 @@ const zh: Locale = {
   df_kiteaccess: '靠近风筝冲浪海滩', df_golfaccess: '靠近高尔夫球场', df_beachclub: '海滩俱乐部', df_airportpickup: '机场接送', df_kidfriendly: '适合儿童',
   qf_title: '快速筛选', matches: '{n} 个结果', match1: '1 个结果', ft_sea: '海景', ft_pool: '私人泳池', ft_marina: '码头', ft_golf: '高尔夫', ft_family: '家庭', ft_kite: '风筝冲浪',
   h_areas: '按街区探索', areas_hint: '滑动探索', explore: '探索区域', showing: '在下方显示', prev_a: '上一个街区', next_a: '下一个街区', full_dates: '这些日期已订满',
-  h_homes: '可订房源', show_all: '显示全部区域', rline: '{n} · {d} · {g}', rline_area: '{a} {n} · {d} · {g}', rline_nodate: '{n} · {g}', total: '总价', from_night: '每晚 {x} 起', incl: '{n} · {d} · 含清洁费和服务费', free_cx: '{d} 前可免费取消',
+  h_homes: '可订房源', browse_filters: '浏览房源', type_all: '全部房源', beds_n: '{n} 张床', gallery_title: '照片库', gallery_open: '打开照片', space_title: '房间与布局', show_all: '显示全部区域', rline: '{n} · {d} · {g}', rline_area: '{a} {n} · {d} · {g}', rline_nodate: '{n} · {g}', total: '总价', from_night: '每晚 {x} 起', incl: '{n} · {d} · 含清洁费和服务费', free_cx: '{d} 前可免费取消',
   cmp_add: '对比', cmp_on: '对比中', share: '通过 WhatsApp 发给家人', fav: '收藏', fav_on: '已收藏', fav_off: '已取消收藏',
   none: '该区域在这些日期暂无可订房源。', ask_wa: '在 WhatsApp 上咨询我们', see_all: '查看全部区域', prev_m: '上一组房源', next_m: '更多房源', promo_badge: '−{p}% {r}',
   cmp_title: '对比房源', cmp_btn: '对比', cmp_sel: '已选 {n}/3', cmp_max: '最多可对比 3 个房源。', cmp_clear: '清空', cmp_best: '最适合', cmp_total: '总价', cmp_sleeps: '住客与卧室', cmp_area: '区域', cmp_rating: '评分', cmp_cx: '免费取消',
