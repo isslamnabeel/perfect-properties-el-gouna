@@ -9,7 +9,7 @@ export default function ElGounaRules() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.title = lang === 'ar' ? 'قواعد الجونة — Perfect Properties' : 'El Gouna Rules — Perfect Properties';
+    document.title = lang === 'ar' ? 'قواعد الجونة — إدارة مدينة الجونة' : 'El Gouna Rules — El Gouna Town Management';
   }, [lang]);
 
   return (
@@ -25,11 +25,13 @@ export default function ElGounaRules() {
 
       <article className="egr-sheet">
         <header className="egr-head">
-          <img src="/assets/logo.png" alt="Perfect Properties" />
-          <p className="egr-brand">Perfect Properties</p>
-          <h1>{t.heading[lang]}</h1>
-          <p className="egr-lead">{t.lead[lang]}</p>
+          <img src="/assets/elgouna-logo.png" alt="El Gouna" />
+          <div className="egr-head-text">
+            <h1>{t.heading[lang]}</h1>
+            <p className="egr-brand">{t.attribution[lang]}</p>
+          </div>
         </header>
+        <p className="egr-lead">{t.lead[lang]}</p>
 
         {t.sections.map((section) => (
           <section key={section.id} className="egr-sec">
