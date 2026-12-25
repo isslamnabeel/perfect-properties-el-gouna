@@ -9,7 +9,7 @@
  *   iCal feeds (Airbnb, Booking.com) + direct bookings -> property.blockedDates
  *   -> unbookedDates()  (free nights inside the rolling window, 4 to 6 weeks max)
  *   -> gaps()           (runs of consecutive free nights)
- *   -> rules            (e.g. Last-Minute: free nights in the next 7 days get 30% off)
+ *   -> rules            (owner default: no automatic discounts; every night is the regular rate)
  */
 import { addDays, diffDays } from '../dates';
 import type { ISODate, Property } from '../types';
@@ -45,22 +45,34 @@ export interface AutoRewardsConfig {
   rules: AutoRewardRule[];
 }
 
-/** Default rules. Change them in one place (server: PUT /api/v1/promotions/rules). */
+/**
+ * Automatic price discounts are off. The owner wants every unit at its full regular price.
+ * Flip this only when discounts should apply again; stores also rewrite old D1 / snapshot rows.
+ */
+export const AUTOMATIC_DISCOUNTS_ENABLED = false;
+
+/** Default rules. Empty, with every automatic discount disabled. */
 export const DEFAULT_AUTO_REWARDS: AutoRewardsConfig = {
   windowDays: WINDOW_MIN_DAYS,
-  rules: [
-    {
-      id: 'last-minute',
-      label: 'Last-Minute',
-      enabled: true,
-      withinDays: 7,
-      minGapNights: 1,
-      maxGapNights: 42,
-      discountPct: 30,
-      priority: 10,
-    },
-  ],
+  rules: [],
 };
+
+/** True when a stored config still has a live percentage discount (e.g. the old Last-Minute 30% rule). */
+export function promotionsNeedDisable(cfg: AutoRewardsConfig | null | undefined): boolean {
+  if (!cfg) return true;
+  return (cfg.rules ?? []).some((r) => r.enabled || r.discountPct > 0);
+}
+
+/** Stored or default config with every automatic discount rule removed. */
+export function withoutAutomaticDiscounts(cfg: AutoRewardsConfig = DEFAULT_AUTO_REWARDS): AutoRewardsConfig {
+  return { windowDays: clampWindow(cfg.windowDays), rules: [] };
+}
+
+/** Config the rest of the app should price with. Old D1 rows cannot turn discounts back on. */
+export function activePromotions(cfg: AutoRewardsConfig | null | undefined): AutoRewardsConfig {
+  const base = cfg ?? DEFAULT_AUTO_REWARDS;
+  return AUTOMATIC_DISCOUNTS_ENABLED ? { windowDays: clampWindow(base.windowDays), rules: base.rules ?? [] } : withoutAutomaticDiscounts(base);
+}
 
 /** Free nights from today up to the window end. */
 export function unbookedDates(blocked: Iterable<ISODate>, today: ISODate, windowDays = WINDOW_MIN_DAYS): ISODate[] {
@@ -102,8 +114,10 @@ export interface NightDiscount {
 /** Discount for every promoted night of one property. Map key: ISO night. */
 export function promotedNights(p: Pick<Property, 'blockedDates'>, today: ISODate, cfg: AutoRewardsConfig = DEFAULT_AUTO_REWARDS): Map<ISODate, NightDiscount> {
   const map = new Map<ISODate, NightDiscount>();
-  const free = unbookedDates(p.blockedDates, today, cfg.windowDays);
-  const rules = cfg.rules.filter((r) => r.enabled).sort((a, b) => b.priority - a.priority);
+  const live = activePromotions(cfg);
+  if (!AUTOMATIC_DISCOUNTS_ENABLED) return map;
+  const free = unbookedDates(p.blockedDates, today, live.windowDays);
+  const rules = live.rules.filter((r) => r.enabled && r.discountPct > 0).sort((a, b) => b.priority - a.priority);
   for (const g of gaps(free)) {
     for (let d = g.start; d < g.end; d = addDays(d, 1)) {
       const rule = rules.find((r) => diffDays(today, d) < r.withinDays && g.nights >= r.minGapNights && g.nights <= r.maxGapNights);

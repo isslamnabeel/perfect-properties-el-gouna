@@ -12,9 +12,12 @@ export interface NightRewardsConfig {
   maxCreditEGP: number;
 }
 
+/** Automatic loyalty credits are off with the rest of the price discounts. */
+export const LOYALTY_DISCOUNTS_ENABLED = false;
+
 export const NIGHT_REWARDS: NightRewardsConfig = {
   nightsRequired: 7,
-  reward: { type: 'percent', value: 10 },
+  reward: { type: 'percent', value: 0 },
   maxCreditEGP: 0,
 };
 

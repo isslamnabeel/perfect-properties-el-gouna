@@ -49,26 +49,31 @@ export default function Promotions() {
     navigate(`/stay/${o.propertyId}`);
   };
 
+  const liveRules = promotions.rules.filter((r) => r.enabled && r.discountPct > 0);
+  const liveOffers = (offers ?? []).filter((o) => o.discountPct > 0);
+
   return (
     <div className="wrap pg promos">
       <span className="kick">{t('h_promos')}</span>
       <h1 className="pdt">{t('h_promos')}</h1>
-      <p className="lead">{t('promos_lead')}</p>
+      {liveRules.length > 0 && <p className="lead">{t('promos_lead')}</p>}
 
       <section className="pblock" aria-labelledby="autoT">
         <h2 id="autoT">{t('h_auto')} <span className="arname" lang="ar">مكافآت تلقائية</span></h2>
-        <p className="lead">{t('auto_lead')}</p>
-        <ul className="rules">
-          {promotions.rules.filter((r) => r.enabled).map((r) => (
-            <li key={r.id}><b>{t(`rule_${r.id.replace('-', '_')}` as Key)}</b> · {t('off_pct', { p: r.discountPct })}</li>
-          ))}
-        </ul>
+        {liveRules.length > 0 && <p className="lead">{t('auto_lead')}</p>}
+        {liveRules.length > 0 && (
+          <ul className="rules">
+            {liveRules.map((r) => (
+              <li key={r.id}><b>{t(`rule_${r.id.replace('-', '_')}` as Key)}</b> · {t('off_pct', { p: r.discountPct })}</li>
+            ))}
+          </ul>
+        )}
 
         <section className="psub" aria-labelledby="unbT">
           <h3 id="unbT">{t('h_unbooked')}</h3>
           <p className="fine">{t('unbooked_lead', { d: date(windowEnd, { day: 'numeric', month: 'long' }) })}</p>
           <div className="offers">
-            {offers === null ? <p className="fine" aria-busy="true">…</p> : offers.length ? offers.map((o) => {
+            {offers === null ? <p className="fine" aria-busy="true">…</p> : liveOffers.length ? liveOffers.map((o) => {
               const p = properties.find((x) => x.id === o.propertyId);
               if (!p) return null;
               const q = quote(p, o.start, o.end, { today, promotions });

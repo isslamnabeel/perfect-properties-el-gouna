@@ -63,6 +63,7 @@ export default function ContractAdmin() {
     guestEmail: '',
     guestNationalId: '',
     guestAddress: '',
+    companionsText: '',
   });
 
   const nights = form.checkIn && form.checkOut && form.checkOut > form.checkIn ? nightsBetween(form.checkIn, form.checkOut) : 0;
@@ -99,7 +100,9 @@ export default function ContractAdmin() {
     if (!token) return;
     setBusy(true); setErr('');
     try {
-      const row = await createContract(token, form) as AdminContract;
+      const { companionsText, ...rest } = form;
+      const companions = companionsText.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+      const row = await createContract(token, { ...rest, ...(companions.length ? { companions } : {}) }) as AdminContract;
       setCreated(row);
       await refresh();
     } catch (ex) { setErr((ex as Error).message); }
@@ -223,6 +226,9 @@ export default function ContractAdmin() {
           <label className="w">عنوان الضيف (اختياري)<input value={form.guestAddress} onChange={(e) => setForm({ ...form, guestAddress: e.target.value })} /></label>
           <label>واتساب / هاتف الضيف (اختياري)<input value={form.guestPhone} onChange={(e) => setForm({ ...form, guestPhone: e.target.value })} inputMode="tel" /></label>
           <label className="w">بريد الضيف (اختياري)<input type="email" value={form.guestEmail} onChange={(e) => setForm({ ...form, guestEmail: e.target.value })} /></label>
+          <label className="w">أسماء المرافقين — ملحق رقم (١) (اختياري، اسم في كل سطر)
+            <textarea value={form.companionsText} onChange={(e) => setForm({ ...form, companionsText: e.target.value })} rows={4} placeholder={'حارس مسند محمود الدرة\nنور حارس مسند محمود الدرة'} />
+          </label>
           {err && <p className="err w">{err}</p>}
           <button className="btn w" disabled={busy || !nights} type="submit">{busy ? 'جارٍ الإنشاء…' : 'إنشاء رابط التوقيع'}</button>
         </form>

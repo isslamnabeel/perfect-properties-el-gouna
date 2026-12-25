@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { cairoToday, nextWeekend } from '../core/dates';
 import { quote } from '../core/pricing';
-import { DEFAULT_AUTO_REWARDS, type AutoRewardsConfig } from '../core/promotions/autoRewards';
+import { activePromotions, DEFAULT_AUTO_REWARDS, type AutoRewardsConfig } from '../core/promotions/autoRewards';
 import { BUDGET_MAX } from '../core/search';
 import type { ISODate, Property, Quote, SearchState } from '../core/types';
 import { buildSampleProperties } from '../data/properties';
@@ -60,7 +60,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     Promise.all([api.listProperties(), api.promotions()])
       .then(([ps, pr]) => {
         setProperties(ps);
-        setPromotions(pr.config);
+        setPromotions(activePromotions(pr.config));
       })
       .catch(() => { /* keep sample data */ })
       .finally(() => setReady(true));

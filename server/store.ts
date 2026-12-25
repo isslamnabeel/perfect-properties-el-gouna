@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import { MemoryContractRepo, MemoryContractSettingsRepo, type RentalContract } from '../src/core/contracts';
 import { MemoryStore, type ChatSession, type SplitTripConfig } from '../src/core/store';
-import type { AutoRewardsConfig } from '../src/core/promotions/autoRewards';
+import { withoutAutomaticDiscounts, type AutoRewardsConfig } from '../src/core/promotions/autoRewards';
 import type { Booking, NotifyRequest, Property } from '../src/core/types';
 import { buildSampleProperties, missingCatalogProperties, refreshCatalogProperties } from '../src/data/properties';
 
@@ -38,8 +38,9 @@ export class FileStore extends MemoryStore {
     snap?.notify.forEach((n) => this.notify.set(n.id, n));
     snap?.chats.forEach((c) => this.chats.set(c.id, c));
     snap?.splits.forEach((s) => this.splits.set(s.propertyId, s));
-    if (snap?.promotions) this.promotions = snap.promotions;
+    this.promotions = withoutAutomaticDiscounts(snap?.promotions);
     this.onChange(() => this.persist());
+    if (snap?.promotions) this.persist();
   }
   /** Debounced atomic write. */
   persist() {

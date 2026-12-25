@@ -1,10 +1,10 @@
 /**
  * Single pricing function used everywhere (web, chatbot, partner API, channel manager).
  * Price = nightly rates (seasonal overrides) - Auto Rewards discounts - loyalty credit
- *         + cleaning fee + service fee (5% of the discounted nights).
+ *         + cleaning fee + service fee (5% of the nights). Automatic discounts are off by default.
  */
 import { nightsOf } from './dates';
-import { DEFAULT_AUTO_REWARDS, promotedNights, type AutoRewardsConfig } from './promotions/autoRewards';
+import { activePromotions, DEFAULT_AUTO_REWARDS, promotedNights, type AutoRewardsConfig } from './promotions/autoRewards';
 import type { ISODate, NightLine, Property, Quote } from './types';
 
 export const SERVICE_FEE_RATE = 0.05;
@@ -22,7 +22,7 @@ export interface QuoteOptions {
 }
 
 export function quote(p: Property, checkIn: ISODate, checkOut: ISODate, opts: QuoteOptions): Quote {
-  const promo = promotedNights(p, opts.today, opts.promotions ?? DEFAULT_AUTO_REWARDS);
+  const promo = promotedNights(p, opts.today, activePromotions(opts.promotions ?? DEFAULT_AUTO_REWARDS));
   const lines: NightLine[] = nightsOf(checkIn, checkOut).map((date) => {
     const rate = nightlyRate(p, date);
     const d = promo.get(date);

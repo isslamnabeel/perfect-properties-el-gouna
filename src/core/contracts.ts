@@ -64,9 +64,32 @@ export const PROPERTY_PRESETS: Record<Exclude<PropertyPresetId, 'custom'>, { id:
 
 export const ANNEXES = [
   'ملحق رقم (١): قائمة بأسماء المرافقين للطرف الثاني',
-  'ملحق رقم (٢): رسوم الوصول المبكر والمغادرة المتأخرة',
-  'ملحق رقم (٣): قواعد وسياسات مدينة الجونة',
+  'ملحق رقم (٢): قواعد وسياسات مدينة الجونة',
 ] as const;
+
+/** Live Sherihan contracts have no stored companions yet; render these four names until the row is updated. */
+export const SHERIHAN_GUEST_NAME = 'شيريهان أحمد فؤاد دسوقي';
+export const SHERIHAN_COMPANIONS = [
+  'حارس مسند محمود الدرة',
+  'نور حارس مسند محمود الدرة',
+  'زيد حارس مسند محمود الدرة',
+  'جميلة حارس مسند محمود الدرة',
+] as const;
+
+/** Public rules page linked from Annex 2 of every rental contract. */
+export const EL_GOUNA_RULES_PATH = '/el-gouna-rules';
+
+export function normalizeCompanions(list?: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  return list.map((x) => String(x ?? '').trim()).filter(Boolean);
+}
+
+/** Companions shown in Annex 1. Sherihan's existing live contracts fall back to the four named guests. */
+export function contractCompanions(c: Pick<RentalContract, 'companions' | 'guestPrefill' | 'signature'>): string[] {
+  if (Array.isArray(c.companions)) return normalizeCompanions(c.companions);
+  const name = (c.signature?.fullName || normalizeGuestPrefill(c.guestPrefill).name).trim();
+  return name === SHERIHAN_GUEST_NAME ? [...SHERIHAN_COMPANIONS] : [];
+}
 
 export interface ContractGuestPrefill {
   name: string;
@@ -114,6 +137,8 @@ export interface RentalContract {
   propertyImageUrl: string | null;
   propertyPageUrl: string | null;
   guestPrefill: ContractGuestPrefill;
+  /** Accompanying guests listed in Annex 1. */
+  companions?: string[];
   signature: ContractSignature | null;
 }
 
@@ -136,6 +161,7 @@ export interface CreateContractInput {
   guestEmail?: string;
   guestNationalId?: string;
   guestAddress?: string;
+  companions?: string[];
   propertyImageUrl?: string;
   propertyPageUrl?: string;
 }
@@ -442,6 +468,7 @@ export function buildContract(input: CreateContractInput, now: Date = new Date()
       nationalId: (input.guestNationalId ?? '').trim(),
       address: (input.guestAddress ?? '').trim(),
     }),
+    ...(normalizeCompanions(input.companions).length ? { companions: normalizeCompanions(input.companions) } : {}),
     signature: null,
   };
 }
@@ -488,6 +515,14 @@ export interface ContractClause {
   subsections?: { title: string; paragraphs: string[]; bullets?: string[] }[];
 }
 
+export interface RenderedAnnex {
+  title: string;
+  href?: string;
+  paragraphs: string[];
+  bullets?: string[];
+  subsections?: { title: string; paragraphs: string[]; bullets?: string[] }[];
+}
+
 export interface RenderedContract {
   dateLine: string;
   title: string;
@@ -496,7 +531,7 @@ export interface RenderedContract {
   secondParty: string;
   whereas: string;
   clauses: ContractClause[];
-  annexes: string[];
+  annexes: RenderedAnnex[];
   firstPartyEmail: string;
   guestPhone: string;
   guestEmail: string;
@@ -518,6 +553,7 @@ export function renderContract(c: RentalContract): RenderedContract {
   const rent = formatMoney(c.rentAmount, c.currency);
   const deposit = formatMoney(c.depositAmount, c.currency);
   const depositWords = arabicAmountWords(c.depositAmount, c.currency);
+  const companions = contractCompanions(c);
 
   return {
     dateLine: `تاريخ ${formatSlashDate(c.agreementDate)}`,
@@ -563,9 +599,9 @@ export function renderContract(c: RentalContract): RenderedContract {
         n: 3, title: 'مدة الحجز',
         paragraphs: [
           'سيكون مكان الإقامة جاهزاً للإقامة في موعد لا يسبق الساعة ٣ مساءً في يوم تسجيل الوصول، ويجب إخلاؤه في موعد لا يتجاوز الساعة ١١ صباحاً في يوم تسجيل المغادرة.',
-          'يتم تحصيل رسوم إضافية في حالة الوصول المبكر أو التأخير في ميعاد المغادرة (كما هو موضح بالملحق رقم (٢) بالعقد).',
+          'يتم تحصيل رسوم إضافية في حالة الوصول المبكر أو التأخير في ميعاد المغادرة.',
           'في حالة الاستثناءات، يمكن للطرف الأول السماح للطرف الثاني بساعتين قبل وقت الوصول أو بعد وقت المغادرة المتفق عليهما إن أمكن.',
-          'يتم فرض غرامة قدرها ٢٠ ألف جنيه على المستأجر في حال الإخلال بأي من لوائح منتجع الجونة الموضحة بالملحق رقم (٣).',
+          'يتم فرض غرامة قدرها ٢٠ ألف جنيه على المستأجر في حال الإخلال بأي من لوائح منتجع الجونة الموضحة بالملحق رقم (٢).',
         ],
         bullets: [
           `تسجيل الوصول: ${formatArabicDate(c.checkIn)}.`,
@@ -655,7 +691,22 @@ export function renderContract(c: RentalContract): RenderedContract {
         bullets: [...ANNEXES],
       },
     ],
-    annexes: [...ANNEXES],
+    annexes: [
+      {
+        title: ANNEXES[0],
+        paragraphs: companions.length
+          ? ['أسماء المرافقين للطرف الثاني خلال مدة الإيجار:']
+          : ['لم تُدرج أسماء مرافقين إضافيين على هذا العقد.'],
+        bullets: companions.length ? companions : undefined,
+      },
+      {
+        title: ANNEXES[1],
+        href: EL_GOUNA_RULES_PATH,
+        paragraphs: [
+          'يلتزم الطرف الثاني وجميع مرافقيه بقواعد وسياسات مدينة الجونة طوال مدة الإقامة. اضغط الرابط أعلاه لقراءة القواعد كاملة بالعربية أو الإنجليزية، وتُعد هذه القواعد جزءاً لا يتجزأ من هذا العقد.',
+        ],
+      },
+    ],
     firstPartyEmail: FIRST_PARTY_EMAIL,
     guestPhone: phone,
     guestEmail: email,

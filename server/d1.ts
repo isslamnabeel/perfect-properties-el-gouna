@@ -4,7 +4,7 @@
  * Schema: migrations/0001_init.sql.
  */
 import type { AutoRewardsConfig } from '../src/core/promotions/autoRewards';
-import { DEFAULT_AUTO_REWARDS } from '../src/core/promotions/autoRewards';
+import { activePromotions, DEFAULT_AUTO_REWARDS, promotionsNeedDisable, withoutAutomaticDiscounts } from '../src/core/promotions/autoRewards';
 import type { ChangeEvent, ChatSession, SplitTripConfig, Store } from '../src/core/store';
 import type { Booking, NotifyRequest, Property } from '../src/core/types';
 import { buildSampleProperties, missingCatalogProperties, refreshCatalogProperties } from '../src/data/properties';
@@ -79,16 +79,27 @@ export class D1Store implements Store {
     const one = await this.rec.list<Property>('property');
     if (!one.length) {
       await this.rec.batch(buildSampleProperties().map((p) => this.rec.stmt('property', p.id, p)));
-      return;
+    } else {
+      const missing = missingCatalogProperties(one);
+      if (missing.length) await this.rec.batch(missing.map((p) => this.rec.stmt('property', p.id, p)));
+      const refreshed = refreshCatalogProperties([...one, ...missing]).filter((p) => p.id.startsWith('g'));
+      if (refreshed.length) await this.rec.batch(refreshed.map((p) => this.rec.stmt('property', p.id, p)));
+      const penthouse = buildSampleProperties().find((p) => p.id === 'mb1-2-102');
+      const existing = [...one, ...missing].find((p) => p.id === 'mb1-2-102');
+      if (penthouse) {
+        await this.rec.put('property', penthouse.id, existing ? { ...penthouse, blockedDates: existing.blockedDates, unbookedDates: existing.unbookedDates } : penthouse);
+      }
     }
-    const missing = missingCatalogProperties(one);
-    if (missing.length) await this.rec.batch(missing.map((p) => this.rec.stmt('property', p.id, p)));
-    const refreshed = refreshCatalogProperties([...one, ...missing]).filter((p) => p.id.startsWith('g'));
-    if (refreshed.length) await this.rec.batch(refreshed.map((p) => this.rec.stmt('property', p.id, p)));
-    const penthouse = buildSampleProperties().find((p) => p.id === 'mb1-2-102');
-    const existing = [...one, ...missing].find((p) => p.id === 'mb1-2-102');
-    if (penthouse) {
-      await this.rec.put('property', penthouse.id, existing ? { ...penthouse, blockedDates: existing.blockedDates, unbookedDates: existing.unbookedDates } : penthouse);
+    // Production D1 may still hold the old Last-Minute 30% rule. Rewrite it on boot so
+    // GET /api/v1/promotions returns offers: [] without a manual SQL step.
+    await this.disableStoredDiscounts();
+  }
+
+  /** Persist a promotions row with no automatic discount rules. */
+  async disableStoredDiscounts() {
+    const stored = await this.rec.get<AutoRewardsConfig>('config', 'promotions');
+    if (!stored || promotionsNeedDisable(stored) || (stored.rules?.length ?? 0) > 0) {
+      await this.savePromotions(withoutAutomaticDiscounts(stored ?? DEFAULT_AUTO_REWARDS));
     }
   }
 
@@ -98,8 +109,8 @@ export class D1Store implements Store {
   listBookings() { return this.rec.list<Booking>('booking', 'updated'); }
   getBooking(ref: string) { return this.rec.get<Booking>('booking', ref); }
   saveBooking(b: Booking) { return this.rec.put('booking', b.ref, b); }
-  async getPromotions() { return (await this.rec.get<AutoRewardsConfig>('config', 'promotions')) ?? structuredClone(DEFAULT_AUTO_REWARDS); }
-  savePromotions(c: AutoRewardsConfig) { return this.rec.put('config', 'promotions', c); }
+  async getPromotions() { return activePromotions((await this.rec.get<AutoRewardsConfig>('config', 'promotions')) ?? structuredClone(DEFAULT_AUTO_REWARDS)); }
+  savePromotions(c: AutoRewardsConfig) { return this.rec.put('config', 'promotions', activePromotions(c)); }
   listNotify() { return this.rec.list<NotifyRequest>('notify'); }
   saveNotify(n: NotifyRequest) { return this.rec.put('notify', n.id, n); }
   getChat(id: string) { return this.rec.get<ChatSession>('chat', id); }

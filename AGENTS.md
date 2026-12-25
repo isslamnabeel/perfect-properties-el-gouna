@@ -9,11 +9,11 @@ section order and the features. **When the spec and the mockup disagree on how s
 src/core/            Framework-free business logic shared by web, API and the future Expo app
   types.ts           Property, Quote, Booking, NotifyRequest, ElGounaEvent …
   dates.ts           ISO dates at UTC noon; "today" is Africa/Cairo
-  pricing.ts         quote(): seasonal nightly rates → Auto Rewards → loyalty credit → cleaning → 5% service, rounded to 10 EGP
+  pricing.ts         quote(): seasonal nightly rates → Auto Rewards (off) → loyalty credit (off) → cleaning → 5% service, rounded to 10 EGP
   availability.ts    isFree, free-cancellation date, merging blocked nights
   search.ts          search state, filters and limits (guests 1–10, rooms Any–4+, budget 2,000–50,000 EGP)
-  promotions/autoRewards.ts   Auto Rewards ("مكافآت تلقائية"): unbooked window 28–42 days, Last-Minute rule
-  loyalty.ts         Night Rewards placeholder (7 nights → 10% credit)
+  promotions/autoRewards.ts   Auto Rewards ("مكافآت تلقائية"): unbooked window 28–42 days; automatic discounts are off (full regular prices)
+  loyalty.ts         Night Rewards placeholder (automatic loyalty credit is off)
   splitTrip.ts       Split the Trip: parties, room tiers, shares that add up exactly, valU installments
   store.ts           Store port + MemoryStore + change events (the ONE source of truth)
   service.ts         createService(store): every business operation; web, API and chat all call this

@@ -27,7 +27,7 @@ function HomeCard({ p }: { p: Property }) {
   const d = p.text[cl];
   const q = quoteFor(p);
   const cx = search.checkIn ? freeCancelUntil(p, search.checkIn) : null;
-  const deal = q?.lines.find((l) => l.ruleId);
+  const deal = q?.lines.find((l) => l.ruleId && l.discountPct > 0);
   const fav = favs.has(p.id);
   const cmpOn = compare.includes(p.id);
   const share = t('wa_share', { h: d.name, a: AREA_BY_KEY[p.area].text[cl].name, p: q ? money(q.total) : money(p.nightlyRate), d: search.checkIn && search.checkOut ? `${date(search.checkIn)} – ${date(search.checkOut)}` : '', l: `${location.origin}/stay/${p.id}` });
