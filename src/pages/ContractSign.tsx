@@ -21,6 +21,9 @@ type PublicContract = {
   currency: ContractCurrency;
   paymentDueDate: string;
   depositAmount: number;
+  propertyImageUrl: string | null;
+  propertyPageUrl: string | null;
+  firstPartySignatureDataUrl: string | null;
   guestPrefill: { name: string; phone: string; email: string };
   rendered: RenderedContract;
   signature: {
@@ -55,6 +58,10 @@ export default function ContractSign({ token }: { token: string }) {
       })
       .catch((e) => setErr((e as Error).message));
   }, [token]);
+
+  const propertyPreview = data?.propertyImageUrl && data.propertyPageUrl
+    ? { imageUrl: data.propertyImageUrl, pageUrl: data.propertyPageUrl, name: data.propertyLabel, location: 'أبوتيج مارينا، الجونة' }
+    : null;
 
   const highlight = data ? [
     { label: 'الوحدة', value: data.propertyLabel },
@@ -115,7 +122,7 @@ export default function ContractSign({ token }: { token: string }) {
             </div>
           </section>
           <div ref={pdfRef} className="ccard">
-            <ContractDocument rendered={data.rendered} highlight={highlight} signatureDataUrl={data.signature.signatureDataUrl} audit={{ signedAtCairo: data.signature.signedAtCairo }} />
+            <ContractDocument rendered={data.rendered} summary={highlight} propertyPreview={propertyPreview} signatureDataUrl={data.signature.signatureDataUrl} firstPartySignatureDataUrl={data.firstPartySignatureDataUrl} audit={{ signedAtCairo: data.signature.signedAtCairo }} />
           </div>
         </div>
       </div>
@@ -131,7 +138,7 @@ export default function ContractSign({ token }: { token: string }) {
       </header>
       <div className="cwrap">
         <div className="ccard">
-          <ContractDocument rendered={data.rendered} highlight={highlight} />
+          <ContractDocument rendered={data.rendered} summary={highlight} propertyPreview={propertyPreview} firstPartySignatureDataUrl={data.firstPartySignatureDataUrl} />
         </div>
         <form className="ccard form" onSubmit={submit}>
           <h2>بيانات الطرف الثاني والتوقيع</h2>

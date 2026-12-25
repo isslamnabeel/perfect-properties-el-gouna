@@ -9,8 +9,9 @@ import { timingSafeEqual } from 'node:crypto';
 import { createService, ServiceError } from '../src/core/service';
 import type { Store } from '../src/core/store';
 import {
-  adminContractView, applySignature, buildContract, ContractError, DEMO_SIGN_PATH, ensureDemoContract,
-  MemoryContractRepo, publicContractView, type ContractRepo, type CreateContractInput, type SignContractInput,
+  adminContractView, applySignature, assertSignaturePng, buildContract, ContractError, DEMO_SIGN_PATH, ensureDemoContract,
+  MemoryContractRepo, MemoryContractSettingsRepo, publicContractView,
+  type ContractRepo, type ContractSettingsRepo, type CreateContractInput, type SignContractInput,
 } from '../src/core/contracts';
 import type { AreaFilter, FeatureKey } from '../src/core/types';
 import { AREAS } from '../src/data/areas';
@@ -54,6 +55,8 @@ export interface AppOptions {
   defer?: Defer;
   /** Rental-agreement store. Defaults to in-memory so local preview works without D1. */
   contractRepo?: ContractRepo;
+  /** First Party signature and other contract settings. Defaults to in-memory. */
+  contractSettings?: ContractSettingsRepo;
 }
 
 /** Pull every property's Airbnb / Booking.com iCal feed and merge it with direct bookings. */
@@ -85,6 +88,8 @@ export function createApp(store: Store, opts: AppOptions = {}) {
   const providers = loadProviders();
   const transports = defaultTransports();
   const contracts = opts.contractRepo ?? new MemoryContractRepo();
+  const settings = opts.contractSettings ?? new MemoryContractSettingsRepo();
+  const firstPartySig = () => settings.getFirstPartySignature();
   let demoReady: Promise<unknown> | null = null;
   const readyContracts = () => (demoReady ??= ensureDemoContract(contracts));
   const app = new Hono();
@@ -268,33 +273,47 @@ export function createApp(store: Store, opts: AppOptions = {}) {
     const denied = contractAdminOnly(c);
     if (denied) return denied;
     await readyContracts();
-    return c.json({ data: (await contracts.list()).map(adminContractView) });
+    const sig = await firstPartySig();
+    return c.json({ data: (await contracts.list()).map((row) => adminContractView(row, sig)) });
+  });
+  app.get('/api/admin/contracts/signature', async (c) => {
+    const denied = contractAdminOnly(c);
+    if (denied) return denied;
+    return c.json({ signatureDataUrl: await firstPartySig() });
+  });
+  app.put('/api/admin/contracts/signature', async (c) => {
+    const denied = contractAdminOnly(c);
+    if (denied) return denied;
+    const b = await body<{ signatureDataUrl?: string }>(c);
+    assertSignaturePng(b.signatureDataUrl ?? '');
+    await settings.saveFirstPartySignature(b.signatureDataUrl!);
+    return c.json({ signatureDataUrl: b.signatureDataUrl });
   });
   app.post('/api/admin/contracts/demo/reset', async (c) => {
     const denied = contractAdminOnly(c);
     if (denied) return denied;
     const demo = await ensureDemoContract(contracts, { reset: true });
-    return c.json(adminContractView(demo));
+    return c.json(adminContractView(demo, await firstPartySig()));
   });
   app.post('/api/admin/contracts', async (c) => {
     const denied = contractAdminOnly(c);
     if (denied) return denied;
     const created = buildContract(await body<CreateContractInput>(c));
     await contracts.save(created);
-    return c.json(adminContractView(created), 201);
+    return c.json(adminContractView(created, await firstPartySig()), 201);
   });
   app.get('/api/admin/contracts/:id', async (c) => {
     const denied = contractAdminOnly(c);
     if (denied) return denied;
     const row = await contracts.getById(c.req.param('id'));
     if (!row) throw new ContractError('not_found', 'Contract not found');
-    return c.json(adminContractView(row));
+    return c.json(adminContractView(row, await firstPartySig()));
   });
   app.get('/api/contracts/sign/:token', async (c) => {
     await readyContracts();
     const row = await contracts.getByToken(c.req.param('token'));
     if (!row) throw new ContractError('not_found', 'Contract not found');
-    return c.json(publicContractView(row));
+    return c.json(publicContractView(row, await firstPartySig()));
   });
   app.post('/api/contracts/sign/:token', async (c) => {
     await readyContracts();
@@ -302,7 +321,7 @@ export function createApp(store: Store, opts: AppOptions = {}) {
     if (!row) throw new ContractError('not_found', 'Contract not found');
     const signed = applySignature(row, await body<SignContractInput>(c), { ip: clientIp(c), userAgent: c.req.header('user-agent') ?? null });
     await contracts.save(signed);
-    return c.json(publicContractView(signed));
+    return c.json(publicContractView(signed, await firstPartySig()));
   });
 
   app.all('/api/*', (c) => c.json({ error: 'Not found', code: 'not_found' }, 404));

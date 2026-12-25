@@ -45,7 +45,7 @@ function HomeCard({ p }: { p: Property }) {
         {q && search.checkIn && search.checkOut && <div className="n">{t('incl', { n: cnt(q.nights, 'night'), d: `${date(search.checkIn)} – ${date(search.checkOut)}` })}</div>}
         {cx && cx >= today && <div className="fc"><Ico id="check" className="ico s" />{t('free_cx', { d: date(cx) })}</div>}
         <div className="ft3">
-          <span className="rt3"><span className="st" aria-hidden="true">★</span> <span aria-label={`${p.rating.toFixed(2)} / 5, ${cnt(p.reviewCount, 'review')}`}>{p.rating.toFixed(1)}</span> <small>({p.reviewCount})</small></span>
+          {p.reviewCount > 0 && <span className="rt3"><span className="st" aria-hidden="true">★</span> <span aria-label={`${p.rating.toFixed(2)} / 5, ${cnt(p.reviewCount, 'review')}`}>{p.rating.toFixed(1)}</span> <small>({p.reviewCount})</small></span>}
           <div className="acts">
             <button type="button" className="btn2" aria-pressed={cmpOn} onClick={() => toggleCompare(p.id) === 'full' && toast(t('cmp_max'))}>
               <Ico id={cmpOn ? 'check' : 'plus'} className="ico s" />{t(cmpOn ? 'cmp_on' : 'cmp_add')}

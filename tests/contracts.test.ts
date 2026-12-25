@@ -47,13 +47,14 @@ describe('rental agreement template', () => {
     expect(JSON.stringify(cancel)).not.toContain('قبل ٧ أيام أو أكثر');
   });
 
-  it('uses the Gmail address and guest WhatsApp as official channels', () => {
+  it('uses the official business email and guest WhatsApp as official channels', () => {
     const r = renderContract(sample());
     const law = r.clauses.find((c) => c.n === 9)!;
     expect(law.paragraphs.join('\n')).toContain(FIRST_PARTY_EMAIL);
     expect(law.paragraphs.join('\n')).not.toContain('perfectpropertieselgouna.com');
+    expect(law.paragraphs.join('\n')).not.toContain('perfectpropertieselgouna@gmail.com');
     expect(law.paragraphs.join('\n')).toContain('رقم الواتساب / الهاتف');
-    expect(r.firstPartyEmail).toBe('perfectpropertieselgouna@gmail.com');
+    expect(r.firstPartyEmail).toBe('Gouny@perfectproperties.net');
   });
 
   it('lists the three annexes with matching names', () => {
@@ -183,9 +184,19 @@ describe('contract API', () => {
     expect(body.nights).toBe(3);
     expect(body.rentAmount).toBe(21000);
     expect(body.propertyAddress).toContain('MB1-2-102');
+    expect((body as { propertyImageUrl?: string }).propertyImageUrl).toBe('/img/mb1-2-102.jpg');
+    expect((body as { propertyPageUrl?: string }).propertyPageUrl).toBe('https://perfectproperties.net/stay/mb1-2-102');
     const login = await handlePagesApi(new Request('https://preview.example/api/admin/contracts/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: 'perfect-dev' }),
     }), { STORE: 'd1' });
     expect(login.status).toBe(200);
+    const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    const saved = await handlePagesApi(new Request('https://preview.example/api/admin/contracts/signature', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer perfect-dev' }, body: JSON.stringify({ signatureDataUrl: tiny }),
+    }), {});
+    expect(saved.status).toBe(200);
+    const again = await handlePagesApi(new Request('https://preview.example/api/contracts/sign/demo-mb1-2-102'), {});
+    const signedView = await again.json() as { firstPartySignatureDataUrl: string | null };
+    expect(signedView.firstPartySignatureDataUrl).toBe(tiny);
   });
 });

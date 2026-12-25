@@ -48,6 +48,8 @@ export interface Property {
   image: string;
   /** Progressive tour chapters: View -> Living -> Bedrooms -> Terrace & Pool. */
   gallery: { view: string; living: string; bedrooms: string; terrace: string };
+  /** Extra listing photos, file names under /public/img without extension. */
+  photos?: string[];
   bedrooms: number;
   bathrooms: number;
   maxGuests: number;

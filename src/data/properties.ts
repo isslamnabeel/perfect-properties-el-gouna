@@ -9,7 +9,8 @@ import { unbookedDates } from '../core/promotions/autoRewards';
 import { defaultRooms } from '../core/splitTrip';
 import type { ISODate, Property } from '../core/types';
 
-type Seed = Omit<Property, 'blockedDates' | 'unbookedDates' | 'rooms' | 'seasonalRates' | 'airbnbIcalUrl' | 'bookingComIcalUrl' | 'lastSyncedAt'> & {
+type Seed = Omit<Property, 'blockedDates' | 'unbookedDates' | 'rooms' | 'seasonalRates' | 'airbnbIcalUrl' | 'bookingComIcalUrl' | 'lastSyncedAt' | 'photos'> & {
+  photos?: string[];
   /** Sample bookings as day offsets from today: [from, to). */
   booked: [number, number][];
 };
@@ -23,6 +24,12 @@ const SEEDS: Seed[] = [
     text: { en: { name: 'Sabina Pool Villa', bestFor: 'A family who wants a private pool', description: 'Quiet fairway views, a private pool and a shaded pergola.' }, ar: { name: 'فيلا سابينا بحمام سباحة', bestFor: 'عيلة عايزة حمام سباحة خاص', description: 'فيو هادي على الجولف، وحمام سباحة خاص وبرجولة ضل.' } } },
   { id: 'p3', area: 'marina', image: 'villa-3', gallery: g('villa-3', 'villa-4', 'scarab-1', 'area-marina'), bedrooms: 2, bathrooms: 2, maxGuests: 4, nightlyRate: 14500, cleaningFee: 900, freeCancelDays: 7, rating: 4.9, reviewCount: 57, features: ['sea', 'marina'], deep: ['penthouse', 'seaview', 'wifi', 'freecancel', 'beachclub', 'airportpickup'], booked: [[12, 16]],
     text: { en: { name: 'Marina View Penthouse', bestFor: 'Friends who want the marina nights', description: 'A wide balcony over the yachts, steps from the marina cafés.' }, ar: { name: 'بنتهاوس على المارينا', bestFor: 'أصحاب عايزين سهر المارينا', description: 'بلكونة واسعة على اليخوت، خطوتين من كافيهات المارينا.' } } },
+  { id: 'mb1-2-102', area: 'marina', image: 'mb1-2-102-view', gallery: g('mb1-2-102-view', 'mb1/01', 'mb1/08', 'mb1/19'), bedrooms: 3, bathrooms: 2, maxGuests: 6, nightlyRate: 7000, cleaningFee: 900, freeCancelDays: 7, rating: 0, reviewCount: 0, features: ['sea', 'marina', 'family'], deep: ['penthouse', 'seaview', 'wifi', 'parking', 'bbq', 'freecancel', 'selfcheckin', 'kidfriendly', 'petfriendly'], booked: [],
+    photos: ['mb1-2-102-view', ...Array.from({ length: 38 }, (_, i) => `mb1/${String(i + 1).padStart(2, '0')}`)],
+    text: {
+      en: { name: 'MB1-2-102 Abu Tig Marina Penthouse', bestFor: 'Up to 6 guests who want the marina and a private roof', description: 'A penthouse in the heart of Abu Tig Marina, El Gouna, with 3 bedrooms, 4 beds and 2 baths. A private rooftop with a BBQ grill looks over the marina and the sea. Restaurants, cafés and the beach are a short walk away.' },
+      ar: { name: 'بنتهاوس MB1-2-102 أبوتيج مارينا', bestFor: 'لحد ٦ ضيوف عايزين المارينا وسطح خاص', description: 'بنتهاوس في قلب أبوتيج مارينا بالجونة: ٣ غرف نوم و٤ سراير وحمامين. سطح خاص فيه شواية وإطلالة على المارينا والبحر، والمطاعم والكافيهات والشاطئ على مسافة مشي.' },
+    } },
   { id: 'p4', area: 'ancient', image: 'villa-2', gallery: g('villa-2', 'villa-1', 'scarab-3', 'lagoon-1'), bedrooms: 4, bathrooms: 4, maxGuests: 8, nightlyRate: 38000, cleaningFee: 2000, freeCancelDays: 14, rating: 4.97, reviewCount: 29, features: ['pool', 'golf', 'family'], deep: ['villa', 'lagoonview', 'lagoonaccess', 'privatepool', 'heatedpool', 'garden', 'bbq', 'wifi', 'parking', 'longstay', 'golfaccess', 'kidfriendly', 'airportpickup'], booked: [[0, 3]],
     text: { en: { name: 'Ancient Sands Pool Villa', bestFor: 'Two families together', description: 'Room for two families, with a big pool terrace on the lagoon.' }, ar: { name: 'فيلا أنشنت ساندز', bestFor: 'عيلتين مع بعض', description: 'مكان لعيلتين، وتراس كبير بحمام سباحة على اللاجون.' } } },
   { id: 'p5', area: 'marina', image: 'scarab-1', gallery: g('scarab-1', 'scarab-2', 'scarab-4', 'villa-4'), bedrooms: 2, bathrooms: 1, maxGuests: 4, nightlyRate: 9800, cleaningFee: 700, freeCancelDays: 7, rating: 4.78, reviewCount: 88, features: ['marina', 'family'], deep: ['apartment', 'poolview', 'garden', 'wifi', 'freecancel', 'kidfriendly', 'petfriendly'], booked: [[10, 13]],

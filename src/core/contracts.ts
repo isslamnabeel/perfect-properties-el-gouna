@@ -6,17 +6,19 @@
 import { cairoToday, isISODate, nightsBetween } from './dates';
 import type { ISODate } from './types';
 
-export const FIRST_PARTY_EMAIL = 'perfectpropertieselgouna@gmail.com';
+export const FIRST_PARTY_EMAIL = 'Gouny@perfectproperties.net';
 export const CONTRACT_CURRENCIES = ['EGP', 'EUR', 'USD'] as const;
 export type ContractCurrency = (typeof CONTRACT_CURRENCIES)[number];
 export type ContractStatus = 'pending' | 'signed';
 export type PropertyPresetId = 'mb1-2-102' | 'g65' | 'custom';
 
-export const PROPERTY_PRESETS: Record<Exclude<PropertyPresetId, 'custom'>, { id: PropertyPresetId; label: string; address: string }> = {
+export const PROPERTY_PRESETS: Record<Exclude<PropertyPresetId, 'custom'>, { id: PropertyPresetId; label: string; address: string; imageUrl?: string; pageUrl?: string }> = {
   'mb1-2-102': {
     id: 'mb1-2-102',
     label: 'MB1-2-102 — أبوتيج مارينا، الجونة',
     address: 'MB1-2-102، أبوتيج مارينا، الجونة، محافظة البحر الأحمر',
+    imageUrl: '/img/mb1-2-102.jpg',
+    pageUrl: 'https://perfectproperties.net/stay/mb1-2-102',
   },
   g65: {
     id: 'g65',
@@ -72,6 +74,8 @@ export interface RentalContract {
   currency: ContractCurrency;
   paymentDueDate: ISODate;
   depositAmount: number;
+  propertyImageUrl: string | null;
+  propertyPageUrl: string | null;
   guestPrefill: ContractGuestPrefill;
   signature: ContractSignature | null;
 }
@@ -93,6 +97,8 @@ export interface CreateContractInput {
   guestName?: string;
   guestPhone?: string;
   guestEmail?: string;
+  propertyImageUrl?: string;
+  propertyPageUrl?: string;
 }
 
 export interface SignContractInput {
@@ -111,6 +117,23 @@ export interface ContractRepo {
   getById(id: string): Promise<RentalContract | null>;
   getByToken(token: string): Promise<RentalContract | null>;
   save(c: RentalContract): Promise<void>;
+}
+
+export interface ContractSettingsRepo {
+  getFirstPartySignature(): Promise<string | null>;
+  saveFirstPartySignature(dataUrl: string): Promise<void>;
+}
+
+export class MemoryContractSettingsRepo implements ContractSettingsRepo {
+  protected signature: string | null = null;
+  async getFirstPartySignature() { return this.signature; }
+  async saveFirstPartySignature(dataUrl: string) { this.signature = dataUrl; }
+}
+
+export function assertSignaturePng(dataUrl: string) {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || dataUrl.length < 32 || dataUrl.length > 1_200_000) {
+    throw new ContractError('invalid', 'Signature image is required');
+  }
 }
 
 export class MemoryContractRepo implements ContractRepo {
@@ -302,6 +325,8 @@ export function buildContract(input: CreateContractInput, now: Date = new Date()
     currency,
     paymentDueDate: input.paymentDueDate,
     depositAmount,
+    propertyImageUrl: (input.propertyImageUrl ?? (property.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].imageUrl : '') ?? '').trim() || null,
+    propertyPageUrl: (input.propertyPageUrl ?? (property.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].pageUrl : '') ?? '').trim() || null,
     guestPrefill: {
       name: (input.guestName ?? '').trim(),
       phone: (input.guestPhone ?? '').trim(),
@@ -527,9 +552,10 @@ export function renderContract(c: RentalContract): RenderedContract {
 }
 
 /** Public signing payload: booking facts + rendered text, never the ID photo. */
-export function publicContractView(c: RentalContract) {
+export function publicContractView(c: RentalContract, firstPartySignatureDataUrl: string | null = null) {
   const rendered = renderContract(c);
   return {
+    firstPartySignatureDataUrl,
     token: c.token,
     status: c.status,
     agreementDate: c.agreementDate,
@@ -545,6 +571,8 @@ export function publicContractView(c: RentalContract) {
     currency: c.currency,
     paymentDueDate: c.paymentDueDate,
     depositAmount: c.depositAmount,
+    propertyImageUrl: c.propertyImageUrl || (c.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].imageUrl ?? null : null),
+    propertyPageUrl: c.propertyPageUrl || (c.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].pageUrl ?? null : null),
     guestPrefill: c.guestPrefill,
     rendered,
     signature: c.signature
@@ -562,9 +590,9 @@ export function publicContractView(c: RentalContract) {
   };
 }
 
-export function adminContractView(c: RentalContract) {
+export function adminContractView(c: RentalContract, firstPartySignatureDataUrl: string | null = null) {
   return {
-    ...publicContractView(c),
+    ...publicContractView(c, firstPartySignatureDataUrl),
     id: c.id,
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,

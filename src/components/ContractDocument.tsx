@@ -1,23 +1,46 @@
-import type { RenderedContract } from '../core/contracts';
+import { FIRST_PARTY_EMAIL, type RenderedContract } from '../core/contracts';
 
 export interface ContractDocProps {
   rendered: RenderedContract;
   highlight?: { label: string; value: string }[];
+  propertyPreview?: { imageUrl: string; pageUrl: string; name: string; location?: string } | null;
+  summary?: { label: string; value: string }[];
   signatureDataUrl?: string | null;
+  firstPartySignatureDataUrl?: string | null;
   audit?: { signedAtCairo: string; ip?: string | null; userAgent?: string | null } | null;
 }
 
 /** Full Arabic rental agreement, used on the signing page and as the PDF source. */
-export function ContractDocument({ rendered, highlight, signatureDataUrl, audit }: ContractDocProps) {
+export function ContractDocument({ rendered, highlight, summary, propertyPreview, signatureDataUrl, firstPartySignatureDataUrl, audit }: ContractDocProps) {
   return (
     <article className="cdoc" dir="rtl" lang="ar">
+      {propertyPreview && (
+        <figure className="cdoc-hero">
+          <img src={propertyPreview.imageUrl} alt={propertyPreview.name} />
+          <figcaption>
+            <span className="cdoc-badge">{propertyPreview.location ?? 'أبوتيج مارينا، الجونة'}</span>
+            <strong>{propertyPreview.name}</strong>
+            <a href={propertyPreview.pageUrl} target="_blank" rel="noreferrer">عرض صور وتفاصيل الوحدة</a>
+          </figcaption>
+        </figure>
+      )}
+
       <header className="cdoc-h">
         <p className="cdoc-date">{rendered.dateLine}</p>
         <h1>{rendered.title}</h1>
         <p className="cdoc-brand">Perfect Properties · الجونة</p>
+        <p className="cdoc-contact">{FIRST_PARTY_EMAIL}</p>
       </header>
 
-      {highlight && highlight.length > 0 && (
+      {summary && summary.length > 0 && (
+        <dl className="cdoc-sum">
+          {summary.map((h) => (
+            <div key={h.label}><dt>{h.label}</dt><dd>{h.value}</dd></div>
+          ))}
+        </dl>
+      )}
+
+      {highlight && highlight.length > 0 && !summary && (
         <dl className="cdoc-hi">
           {highlight.map((h) => (
             <div key={h.label}><dt>{h.label}</dt><dd>{h.value}</dd></div>
@@ -60,9 +83,16 @@ export function ContractDocument({ rendered, highlight, signatureDataUrl, audit 
           <p>إسلام نبيل</p>
           <p>المدير العام</p>
           <p>(بالنيابة عن فريق العمل ببرفكت بروبيرتيز)</p>
+          <p>التوقيع:</p>
+          {firstPartySignatureDataUrl ? <img className="cdoc-sig" src={firstPartySignatureDataUrl} alt="توقيع الطرف الأول" /> : <p>________________</p>}
           <p>التاريخ: {rendered.dateLine.replace('تاريخ ', '')}</p>
         </div>
       </div>
+
+      <footer className="cdoc-foot">
+        <p>Perfect Properties · الجونة</p>
+        <p>للتواصل والمراسلات الرسمية: {FIRST_PARTY_EMAIL}</p>
+      </footer>
 
       {audit && (
         <footer className="cdoc-audit">

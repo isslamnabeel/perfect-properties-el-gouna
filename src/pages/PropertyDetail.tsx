@@ -80,7 +80,7 @@ export default function PropertyDetail({ id }: { id: string }) {
         <span className="kick">{areaName}</span>
         <h1 className="pdt">{d.name}</h1>
         <p className="pdm">
-          <span className="rt3"><span className="st" aria-hidden="true">★</span> {p.rating.toFixed(2)} <small>({cnt(p.reviewCount, 'review')})</small></span>
+          {p.reviewCount > 0 && <span className="rt3"><span className="st" aria-hidden="true">★</span> {p.rating.toFixed(2)} <small>({cnt(p.reviewCount, 'review')})</small></span>}
           <span>{t('sleeps', { n: p.maxGuests })}</span>
           <span>{cnt(p.bedrooms, 'bed')}</span>
           <span>{cnt(p.bathrooms, 'bath')}</span>
@@ -107,6 +107,14 @@ export default function PropertyDetail({ id }: { id: string }) {
           </section>
         ))}
       </div>
+
+      {p.photos && p.photos.length > 0 && (
+        <section className="wrap pdgal" aria-label={d.name}>
+          {p.photos.map((src) => (
+            <img key={src} src={`/img/${src}.webp`} alt="" loading="lazy" />
+          ))}
+        </section>
+      )}
 
       <section className="wrap pdcal" id="calendar" aria-labelledby="calT">
         <div className="pdcal-g">

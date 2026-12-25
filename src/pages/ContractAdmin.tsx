@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { nightsBetween } from '../core/dates';
 import {
-  CONTRACT_CURRENCIES, DEMO_SIGN_PATH, PROPERTY_PRESETS, formatArabicDate, formatMoney, toEastern, whatsappShareUrl,
+  CONTRACT_CURRENCIES, DEMO_SIGN_PATH, FIRST_PARTY_EMAIL, PROPERTY_PRESETS, formatArabicDate, formatMoney, toEastern, whatsappShareUrl,
   type ContractCurrency, type PropertyPresetId,
 } from '../core/contracts';
 import { ContractDocument } from '../components/ContractDocument';
+import { SignaturePad } from '../components/SignaturePad';
 import { downloadContractPdf } from '../services/contractPdf';
-import { contractLogin, contractMeta, createContract, listContracts, resetDemoContract } from '../services/contractClient';
+import { contractLogin, contractMeta, createContract, listContracts, loadFirstPartySignature, resetDemoContract, saveFirstPartySignature } from '../services/contractClient';
 
 const TOKEN_KEY = 'pp-contract-admin';
 
@@ -24,6 +25,9 @@ type AdminContract = {
   guestPrefill: { name: string; phone: string; email: string };
   signPath: string;
   idPhotoDataUrl: string | null;
+  propertyImageUrl: string | null;
+  propertyPageUrl: string | null;
+  firstPartySignatureDataUrl: string | null;
   rendered: Parameters<typeof ContractDocument>[0]['rendered'];
   signature: { fullName: string; phone: string; email: string; signatureDataUrl: string; signedAtCairo: string } | null;
   audit: { signedAtCairo: string; ip: string | null; userAgent: string | null } | null;
@@ -37,6 +41,9 @@ export default function ContractAdmin() {
   const [list, setList] = useState<AdminContract[]>([]);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<AdminContract | null>(null);
+  const [savedSig, setSavedSig] = useState<string | null>(null);
+  const [draftSig, setDraftSig] = useState<string | null>(null);
+  const [sigBusy, setSigBusy] = useState(false);
   const [form, setForm] = useState({
     preset: 'mb1-2-102' as PropertyPresetId,
     propertyLabel: '',
@@ -69,6 +76,8 @@ export default function ContractAdmin() {
     if (!t) return;
     const r = await listContracts(t);
     setList(r.data as AdminContract[]);
+    const s = await loadFirstPartySignature(t);
+    setSavedSig(s.signatureDataUrl);
   };
 
   useEffect(() => { if (token) refresh(token).catch((e) => { setErr(e.message); setToken(null); }); }, [token]);
@@ -116,6 +125,7 @@ export default function ContractAdmin() {
       <form className="ccard form clogin" onSubmit={login}>
           <h1 className="pdt w">دخول الإدارة</h1>
           <p className="fine w">أنشئ عقد إيجار عربي وأرسل رابط التوقيع للضيف على واتساب.</p>
+          <p className="fine w">بريد الطرف الأول الرسمي: {FIRST_PARTY_EMAIL}</p>
           {meta?.devFallback && <p className="note">وضع التطوير: الرمز الافتراضي <code>perfect-dev</code> حتى يتم ضبط ADMIN_TOKEN.</p>}
           {meta && !meta.configured && <p className="err">لم يتم ضبط ADMIN_TOKEN على الخادم.</p>}
           <label className="w">رمز الإدارة
@@ -138,6 +148,25 @@ export default function ContractAdmin() {
       </header>
 
       <div className="cwrap">
+        <p className="fine">بريد الطرف الأول الرسمي: {FIRST_PARTY_EMAIL}</p>
+        <section className="ccard">
+          <h2>توقيع الطرف الأول<br />إسلام نبيل</h2>
+          <p className="fine">وقّع بإصبعك مرة واحدة. التوقيع يظهر بعدها على كل عقود الضيوف وفي ملف PDF.</p>
+          {savedSig && <img className="cdoc-sigprev" src={savedSig} alt="التوقيع المحفوظ للطرف الأول" />}
+          <SignaturePad onChange={setDraftSig} clearLabel="مسح" />
+          <button type="button" className="btn" disabled={!draftSig || sigBusy} onClick={async () => {
+            if (!token || !draftSig) return;
+            setSigBusy(true); setErr('');
+            try {
+              const r = await saveFirstPartySignature(token, draftSig);
+              setSavedSig(r.signatureDataUrl);
+              setDraftSig(null);
+              await refresh();
+            } catch (ex) { setErr((ex as Error).message); }
+            setSigBusy(false);
+          }}>{sigBusy ? 'جارٍ الحفظ…' : 'حفظ التوقيع'}</button>
+          {err && <p className="err">{err}</p>}
+        </section>
         <section className="ccard">
           <h2>عينة جاهزة للتجربة</h2>
           <p className="fine">{demo?.status === 'signed' ? 'عينة MB1-2-102 موقّعة. اضغط إعادة الضبط لتعود غير موقّعة ويمكن تجربتها من جديد.' : 'عقد بنتهاوس MB1-2-102 غير موقّع. افتح الرابط من الموبايل، املأ بيانات الضيف، ارفع صورة، ووقّع بإصبعك.'}</p>
@@ -231,8 +260,10 @@ export default function ContractAdmin() {
                     <ContractDocument
                       rendered={c.rendered}
                       signatureDataUrl={c.signature?.signatureDataUrl}
+                      firstPartySignatureDataUrl={c.firstPartySignatureDataUrl ?? savedSig}
+                      propertyPreview={c.propertyImageUrl && c.propertyPageUrl ? { imageUrl: c.propertyImageUrl, pageUrl: c.propertyPageUrl, name: c.propertyLabel, location: 'أبوتيج مارينا، الجونة' } : null}
                       audit={c.audit}
-                      highlight={[
+                      summary={[
                         { label: 'الوحدة', value: c.propertyLabel },
                         { label: 'الوصول', value: formatArabicDate(c.checkIn) },
                         { label: 'المغادرة', value: formatArabicDate(c.checkOut) },
