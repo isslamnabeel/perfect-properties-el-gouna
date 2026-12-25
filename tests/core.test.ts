@@ -7,6 +7,9 @@ import { buildParties, defaultRooms, splitTrip, suggestAssignment } from '../src
 import { createService } from '../src/core/service';
 import { MemoryStore } from '../src/core/store';
 import { buildSampleProperties } from '../src/data/properties';
+import { imgSrc } from '../src/data/images';
+import { matches } from '../src/core/search';
+import { BUDGET_MAX } from '../src/core/search';
 import { blockedFromEvents, generateIcs, parseIcs } from '../src/services/icalSync';
 import { loadEvents, validateEvent } from '../src/services/eventsFeed';
 
@@ -115,6 +118,58 @@ describe('events feed contract', () => {
     expect(validateEvent({ id: 'x', category: 'parties', title: 't', summary: 's', date: '2027-01-01', venue: 'v', area: 'a', sourceUrl: 'http://x', sourceName: 'x' })).toBe(false);
     expect(loadEvents('2030-01-01')).toHaveLength(0);
     expect(loadEvents('2026-12-01').length).toBeGreaterThan(0);
+  });
+});
+
+describe('El Gouna catalogue', () => {
+  it('keeps the nine sample homes and adds 55 cleaned units', () => {
+    const all = props();
+    expect(all.filter((p) => p.id.startsWith('p'))).toHaveLength(9);
+    expect(all.filter((p) => p.id.startsWith('g'))).toHaveLength(55);
+    expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
+    expect(all.find((p) => p.id === 'p1')?.text.en.name).toBe('Lagoon Loft');
+  });
+  it('strips marketplace branding, host names and town-access boilerplate', () => {
+    const banned = /airbnb|nest in|cl[eé]mence|superhost|qr code|orascom|passport|national id|other things to note/i;
+    for (const p of props().filter((x) => x.id.startsWith('g'))) {
+      const blob = JSON.stringify(p.text);
+      expect(blob, p.id).not.toMatch(banned);
+      expect(p.photos.length).toBeGreaterThan(0);
+      expect(p.photos.every((ph) => ph.url.startsWith('https://'))).toBe(true);
+      expect(p.image.startsWith('https://')).toBe(true);
+      expect(p.image).toBe(p.photos[0].url);
+      expect(p.text.en.description.length).toBeGreaterThan(40);
+      expect(p.text.ar.description.length).toBeGreaterThan(20);
+    }
+  });
+  it('filters by type, bedrooms and neighbourhood', () => {
+    const all = props();
+    const base = { checkIn: null, checkOut: null, guests: 2, area: 'all' as const, kind: 'all' as const, bedrooms: 0, bathrooms: 0, maxBudget: BUDGET_MAX, features: [], deep: [] };
+    expect(all.filter((p) => matches(p, { ...base, kind: 'villa' })).every((p) => p.kind === 'villa')).toBe(true);
+    expect(all.filter((p) => matches(p, { ...base, area: 'kamaran' })).length).toBeGreaterThan(0);
+    expect(all.filter((p) => matches(p, { ...base, bedrooms: 4 })).every((p) => p.bedrooms >= 4)).toBe(true);
+  });
+  it('requests smaller card images and 2560px gallery images', () => {
+    const unit = props().find((p) => p.id.startsWith('g'))!;
+    const photo = unit.image;
+    expect(imgSrc(photo, 720)).toContain('im_w=720');
+    expect(imgSrc(photo, 2560)).toContain('im_w=2560');
+    expect(imgSrc('lagoon-2')).toBe('/img/lagoon-2.webp');
+    expect(unit.photos[0].url).toBe(unit.image);
+    expect(unit.text.en.details?.length ?? 0).toBeGreaterThan(80);
+  });
+  it('keeps every catalogue photo in source order with room captions', async () => {
+    const { readFileSync } = await import('node:fs');
+    const catalog = JSON.parse(readFileSync('src/data/catalog.json', 'utf8')) as { id: string; image: string; photos: { url: string; room: string | null }[]; text: { en: { details?: string; space?: string } } }[];
+    expect(catalog).toHaveLength(55);
+    expect(catalog.reduce((n, u) => n + u.photos.length, 0)).toBe(1961);
+    for (const unit of catalog) {
+      expect(unit.photos[0].url).toBe(unit.image);
+      expect(unit.photos.every((p) => p.url.includes('muscache.com') && !p.url.includes('?'))).toBe(true);
+      expect(unit.text.en.details?.length ?? 0).toBeGreaterThan(40);
+    }
+    const withRooms = catalog.filter((u) => u.photos.some((p) => p.room));
+    expect(withRooms.length).toBeGreaterThan(50);
   });
 });
 

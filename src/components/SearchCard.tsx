@@ -13,6 +13,7 @@ import { track } from '../services/analytics';
 import { Calendar, pickRange } from './Calendar';
 import { ElGounaMap } from './ElGounaMap';
 import { Ico, StarfishSvg } from './Icons';
+import { PropertyImage } from './PropertyImage';
 
 /** Search engine card. EXACT field order from the brief; look from the approved mockup. */
 export function SearchCard({ onSearch }: { onSearch: () => void }) {
@@ -186,7 +187,7 @@ export function SearchCard({ onSearch }: { onSearch: () => void }) {
                     const n = areaCount(k);
                     return (
                       <button key={k} type="button" className="lct" role="radio" aria-checked={S.area === k} onClick={() => { setSearch((s) => ({ ...s, area: k })); setPanel(null); }}>
-                        {k === 'all' ? <span className="all"><Ico id="pin" /></span> : <img src={`/img/${AREA_BY_KEY[k].image}.webp`} alt="" loading="lazy" />}
+                        {k === 'all' ? <span className="all"><Ico id="pin" /></span> : <PropertyImage src={AREA_BY_KEY[k].image} width={240} />}
                         <b>{k === 'all' ? t('all_areas') : AREA_BY_KEY[k].text[cl].name}</b>
                         <small>{n ? cnt(n, 'home') : t('full_dates')}</small>
                       </button>

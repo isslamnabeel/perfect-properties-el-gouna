@@ -10,7 +10,7 @@ import { MemoryContractRepo, MemoryContractSettingsRepo, type RentalContract } f
 import { MemoryStore, type ChatSession, type SplitTripConfig } from '../src/core/store';
 import type { AutoRewardsConfig } from '../src/core/promotions/autoRewards';
 import type { Booking, NotifyRequest, Property } from '../src/core/types';
-import { buildSampleProperties } from '../src/data/properties';
+import { buildSampleProperties, missingCatalogProperties, refreshCatalogProperties } from '../src/data/properties';
 
 interface Snapshot {
   properties: Property[];
@@ -27,8 +27,13 @@ export class FileStore extends MemoryStore {
     super();
     const snap = file && existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Snapshot) : null;
     (snap?.properties ?? buildSampleProperties()).forEach((p) => this.props.set(p.id, p));
+    missingCatalogProperties([...this.props.values()]).forEach((p) => this.props.set(p.id, p));
+    refreshCatalogProperties([...this.props.values()]).forEach((p) => this.props.set(p.id, p));
     const penthouse = buildSampleProperties().find((p) => p.id === 'mb1-2-102');
-    if (penthouse) this.props.set(penthouse.id, penthouse);
+    if (penthouse) {
+      const existing = this.props.get(penthouse.id);
+      this.props.set(penthouse.id, existing ? { ...penthouse, blockedDates: existing.blockedDates, unbookedDates: existing.unbookedDates } : penthouse);
+    }
     snap?.bookings.forEach((b) => this.bookings.set(b.ref, b));
     snap?.notify.forEach((n) => this.notify.set(n.id, n));
     snap?.chats.forEach((c) => this.chats.set(c.id, c));

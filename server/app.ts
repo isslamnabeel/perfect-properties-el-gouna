@@ -13,7 +13,7 @@ import {
   MemoryContractRepo, MemoryContractSettingsRepo, publicContractView,
   type ContractRepo, type ContractSettingsRepo, type CreateContractInput, type SignContractInput,
 } from '../src/core/contracts';
-import type { AreaFilter, FeatureKey } from '../src/core/types';
+import type { AreaFilter, FeatureKey, KindFilter } from '../src/core/types';
 import { AREAS } from '../src/data/areas';
 import { DEEP_FILTERS } from '../src/data/deepFilters';
 import { BUDGET_MAX, BUDGET_MIN, BUDGET_STEP, GUESTS_MAX, GUESTS_MIN, ROOMS_MAX } from '../src/core/search';
@@ -119,6 +119,7 @@ export function createApp(store: Store, opts: AppOptions = {}) {
     const hasFilter = Object.keys(q).length > 0;
     const data = await svc.listProperties(hasFilter ? {
       checkIn: q.checkIn ?? null, checkOut: q.checkOut ?? null, guests: Number(q.guests ?? 1), area: (q.area as AreaFilter) ?? 'all',
+      kind: (q.kind as KindFilter) ?? 'all',
       bedrooms: Number(q.bedrooms ?? 0), bathrooms: Number(q.bathrooms ?? 0), maxBudget: Number(q.maxBudget ?? Infinity) || Infinity,
       features: list(q.features) as FeatureKey[], deep: list(q.deep),
     } : undefined);

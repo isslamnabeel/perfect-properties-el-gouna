@@ -7,7 +7,7 @@ import type { AutoRewardsConfig } from '../src/core/promotions/autoRewards';
 import { DEFAULT_AUTO_REWARDS } from '../src/core/promotions/autoRewards';
 import type { ChangeEvent, ChatSession, SplitTripConfig, Store } from '../src/core/store';
 import type { Booking, NotifyRequest, Property } from '../src/core/types';
-import { buildSampleProperties } from '../src/data/properties';
+import { buildSampleProperties, missingCatalogProperties, refreshCatalogProperties } from '../src/data/properties';
 import type { AnalyticsEvent } from '../src/services/analytics';
 import type { WebhookSubscription } from '../src/services/partnerApi';
 import { Analytics, type AnalyticsBackend } from './analytics';
@@ -81,8 +81,12 @@ export class D1Store implements Store {
       await this.rec.batch(buildSampleProperties().map((p) => this.rec.stmt('property', p.id, p)));
       return;
     }
+    const missing = missingCatalogProperties(one);
+    if (missing.length) await this.rec.batch(missing.map((p) => this.rec.stmt('property', p.id, p)));
+    const refreshed = refreshCatalogProperties([...one, ...missing]).filter((p) => p.id.startsWith('g'));
+    if (refreshed.length) await this.rec.batch(refreshed.map((p) => this.rec.stmt('property', p.id, p)));
     const penthouse = buildSampleProperties().find((p) => p.id === 'mb1-2-102');
-    const existing = one.find((p) => p.id === 'mb1-2-102');
+    const existing = [...one, ...missing].find((p) => p.id === 'mb1-2-102');
     if (penthouse) {
       await this.rec.put('property', penthouse.id, existing ? { ...penthouse, blockedDates: existing.blockedDates, unbookedDates: existing.unbookedDates } : penthouse);
     }

@@ -8,7 +8,7 @@
 import type { AutoRewardsConfig, UnbookedOffer } from '../core/promotions/autoRewards';
 import type { NightRewardsConfig, NightRewardsStatus } from '../core/loyalty';
 import type { BookingRequest } from '../core/service';
-import type { AreaFilter, Booking, DeepSectionKey, FeatureKey, ISODate, NotifyChannel, NotifyRequest, Property, Quote, SeasonalRate } from '../core/types';
+import type { AreaFilter, Booking, DeepSectionKey, FeatureKey, ISODate, KindFilter, NotifyChannel, NotifyRequest, Property, Quote, SeasonalRate } from '../core/types';
 
 export const API_VERSION = 'v1';
 
@@ -41,6 +41,7 @@ export interface PropertyQuery {
   checkOut?: ISODate;
   guests?: number;
   area?: AreaFilter;
+  kind?: KindFilter;
   bedrooms?: number;
   bathrooms?: number;
   maxBudget?: number;
