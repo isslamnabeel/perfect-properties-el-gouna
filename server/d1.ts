@@ -29,6 +29,12 @@ export interface D1Database {
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS records (ns TEXT NOT NULL, id TEXT NOT NULL, v TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (ns, id))',
   'CREATE TABLE IF NOT EXISTS analytics (seq INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, v TEXT NOT NULL)',
+  `CREATE TABLE IF NOT EXISTS contracts (
+    id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, status TEXT NOT NULL,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL, v TEXT NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS contracts_created ON contracts (created_at DESC)',
+  'CREATE INDEX IF NOT EXISTS contracts_status ON contracts (status)',
 ];
 
 type Ns = 'property' | 'booking' | 'notify' | 'chat' | 'split' | 'config' | 'webhook';

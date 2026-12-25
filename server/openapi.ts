@@ -44,5 +44,8 @@ export const openapi = {
     '/api/admin/chats': { get: { summary: 'All chat transcripts', security: admin } },
     '/api/admin/analytics': { get: { summary: 'Analytics summary', security: admin } },
     '/api/admin/notify': { get: { summary: 'Notify-me requests and which are due', security: admin } },
+    '/api/admin/contracts': { get: { summary: 'List rental agreements', security: admin }, post: { summary: 'Create a rental agreement and signing token', security: admin } },
+    '/api/admin/contracts/{id}': { get: { summary: 'One rental agreement (includes ID photo when signed)', security: admin } },
+    '/api/contracts/sign/{token}': { get: { summary: 'Guest view of a rental agreement' }, post: { summary: 'Guest e-sign (locks the contract)' } },
   },
 } as const;

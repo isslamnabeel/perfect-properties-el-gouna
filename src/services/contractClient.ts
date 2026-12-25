@@ -1,0 +1,132 @@
+/**
+ * Contract HTTP client with a browser fallback so a static preview can still open
+ * /contract and /contract/demo-mb1-2-102 when the API is not reachable.
+ */
+import {
+  adminContractView, applySignature, buildContract, ContractError, DEMO_SIGN_PATH,
+  ensureDemoContract, MemoryContractRepo, publicContractView,
+  type CreateContractInput, type RentalContract, type SignContractInput,
+} from '../core/contracts';
+
+const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
+const LOCAL_KEY = 'pp-contracts-preview';
+const DEV_PASS = 'perfect-dev';
+
+class LocalRepo extends MemoryContractRepo {
+  constructor() {
+    super();
+    try {
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (raw) (JSON.parse(raw) as RentalContract[]).forEach((c) => this.items.set(c.id, c));
+    } catch { /* private mode */ }
+  }
+  override async save(c: RentalContract) {
+    await super.save(c);
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(this.snapshot())); } catch { /* quota / private */ }
+  }
+}
+
+let local: LocalRepo | null = null;
+const localRepo = () => (local ??= new LocalRepo());
+let apiUp: boolean | null = null;
+
+async function http<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(BASE + path, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
+  const type = res.headers.get('content-type') ?? '';
+  if (!type.includes('application/json')) throw new TypeError('no-api');
+  const body = await res.json();
+  if (!res.ok) throw new ContractError(body.code ?? 'invalid', body.error ?? `HTTP ${res.status}`);
+  return body as T;
+}
+
+async function withApi<T>(remote: () => Promise<T>, fallback: () => Promise<T>): Promise<T> {
+  if (apiUp === false) return fallback();
+  try {
+    const r = await remote();
+    apiUp = true;
+    return r;
+  } catch (e) {
+    if (e instanceof ContractError) throw e;
+    apiUp = false;
+    return fallback();
+  }
+}
+
+export async function contractMeta() {
+  return withApi(
+    () => http<{ configured: boolean; devFallback: boolean; demoSignPath?: string }>('/api/admin/contracts/meta'),
+    async () => {
+      await ensureDemoContract(localRepo());
+      return { configured: true, devFallback: true, demoSignPath: DEMO_SIGN_PATH };
+    },
+  );
+}
+
+export async function contractLogin(passcode: string) {
+  return withApi(
+    () => http<{ ok: true; token: string }>('/api/admin/contracts/login', { method: 'POST', body: JSON.stringify({ passcode }) }),
+    async () => {
+      if (passcode !== DEV_PASS) throw new ContractError('unauthorized', 'Wrong passcode');
+      return { ok: true as const, token: DEV_PASS };
+    },
+  );
+}
+
+export async function listContracts(token: string) {
+  return withApi(
+    () => http<{ data: ReturnType<typeof adminContractView>[] }>('/api/admin/contracts', { headers: { Authorization: `Bearer ${token}` } }),
+    async () => {
+      if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
+      await ensureDemoContract(localRepo());
+      return { data: (await localRepo().list()).map(adminContractView) };
+    },
+  );
+}
+
+export async function createContract(token: string, input: CreateContractInput) {
+  return withApi(
+    () => http<ReturnType<typeof adminContractView>>('/api/admin/contracts', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify(input) }),
+    async () => {
+      if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
+      const created = buildContract(input);
+      await localRepo().save(created);
+      return adminContractView(created);
+    },
+  );
+}
+
+export async function resetDemoContract(token: string) {
+  return withApi(
+    () => http<ReturnType<typeof adminContractView>>('/api/admin/contracts/demo/reset', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }),
+    async () => {
+      if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
+      return adminContractView(await ensureDemoContract(localRepo(), { reset: true }));
+    },
+  );
+}
+
+export async function loadSignContract(token: string) {
+  return withApi(
+    () => http<ReturnType<typeof publicContractView>>(`/api/contracts/sign/${encodeURIComponent(token)}`),
+    async () => {
+      await ensureDemoContract(localRepo());
+      const row = await localRepo().getByToken(token);
+      if (!row) throw new ContractError('not_found', 'Contract not found');
+      return publicContractView(row);
+    },
+  );
+}
+
+export async function submitSignContract(token: string, input: SignContractInput) {
+  return withApi(
+    () => http<ReturnType<typeof publicContractView>>(`/api/contracts/sign/${encodeURIComponent(token)}`, { method: 'POST', body: JSON.stringify(input) }),
+    async () => {
+      await ensureDemoContract(localRepo());
+      const row = await localRepo().getByToken(token);
+      if (!row) throw new ContractError('not_found', 'Contract not found');
+      const signed = applySignature(row, input, { ip: null, userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : null });
+      await localRepo().save(signed);
+      return publicContractView(signed);
+    },
+  );
+}

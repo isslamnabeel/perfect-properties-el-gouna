@@ -8,6 +8,10 @@ import { cors } from 'hono/cors';
 import { timingSafeEqual } from 'node:crypto';
 import { createService, ServiceError } from '../src/core/service';
 import type { Store } from '../src/core/store';
+import {
+  adminContractView, applySignature, buildContract, ContractError, DEMO_SIGN_PATH, ensureDemoContract,
+  MemoryContractRepo, publicContractView, type ContractRepo, type CreateContractInput, type SignContractInput,
+} from '../src/core/contracts';
 import type { AreaFilter, FeatureKey, KindFilter } from '../src/core/types';
 import { AREAS } from '../src/data/areas';
 import { DEEP_FILTERS } from '../src/data/deepFilters';
@@ -27,6 +31,19 @@ const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(
 const bearer = (c: Context) => (c.req.header('authorization') ?? '').replace(/^Bearer\s+/i, '');
 const isPartner = (c: Context) => keys().some((k) => same(k, bearer(c)));
 const isAdmin = (c: Context) => !!process.env.ADMIN_TOKEN && same(process.env.ADMIN_TOKEN, bearer(c));
+/** Local/dev fallback when ADMIN_TOKEN is unset. Production (STORE=d1) stays closed until the secret is set. */
+export const DEV_ADMIN_PASSCODE = 'perfect-dev';
+export function contractAdminSecret() {
+  if (process.env.ADMIN_TOKEN) return process.env.ADMIN_TOKEN;
+  // Pages previews have no ADMIN_TOKEN by default; keep the demo passcode so /contract can be tested.
+  if (process.env.CF_PAGES) return DEV_ADMIN_PASSCODE;
+  if (process.env.STORE === 'd1') return '';
+  return DEV_ADMIN_PASSCODE;
+}
+const isContractAdmin = (c: Context) => {
+  const secret = contractAdminSecret();
+  return !!secret && same(secret, bearer(c));
+};
 
 export interface AppOptions {
   /** Where webhook subscriptions live (default: memory). */
@@ -35,6 +52,8 @@ export interface AppOptions {
   analytics?: AnalyticsBackend;
   /** Keep background work (webhooks, provider dispatch) alive after the response. */
   defer?: Defer;
+  /** Rental-agreement store. Defaults to in-memory so local preview works without D1. */
+  contractRepo?: ContractRepo;
 }
 
 /** Pull every property's Airbnb / Booking.com iCal feed and merge it with direct bookings. */
@@ -65,6 +84,9 @@ export function createApp(store: Store, opts: AppOptions = {}) {
   const chat = createChatbot(store, svc);
   const providers = loadProviders();
   const transports = defaultTransports();
+  const contracts = opts.contractRepo ?? new MemoryContractRepo();
+  let demoReady: Promise<unknown> | null = null;
+  const readyContracts = () => (demoReady ??= ensureDemoContract(contracts));
   const app = new Hono();
 
   const origins = (process.env.CORS_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
@@ -72,11 +94,14 @@ export function createApp(store: Store, opts: AppOptions = {}) {
 
   app.onError((e, c) => {
     if (e instanceof ServiceError) return c.json({ error: e.message, code: e.code }, e.code === 'not_found' ? 404 : e.code === 'unavailable' ? 409 : 400);
+    if (e instanceof ContractError) return c.json({ error: e.message, code: e.code }, e.code === 'not_found' ? 404 : e.code === 'locked' ? 409 : e.code === 'unauthorized' ? 401 : 400);
     console.error(e);
     return c.json({ error: 'Internal error', code: 'internal' }, 500);
   });
   const partnerOnly = (c: Context) => (isPartner(c) || isAdmin(c) ? null : c.json({ error: 'Partner API key required', code: 'unauthorized' }, 401));
   const adminOnly = (c: Context) => (isAdmin(c) ? null : c.json({ error: 'Admin token required', code: 'unauthorized' }, 401));
+  const contractAdminOnly = (c: Context) => (isContractAdmin(c) ? null : c.json({ error: 'Admin token required', code: 'unauthorized' }, 401));
+  const clientIp = (c: Context) => c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? c.req.header('x-real-ip') ?? null;
   const body = async <T>(c: Context): Promise<T> => { try { return (await c.req.json()) as T; } catch { throw new ServiceError('invalid', 'Body must be JSON'); } };
 
   app.get('/api/health', (c) => c.json({ ok: true, chat: process.env.ANTHROPIC_API_KEY ? 'claude' : 'offline', locale: langFromAcceptLanguage(c.req.header('accept-language')) }));
@@ -223,6 +248,63 @@ export function createApp(store: Store, opts: AppOptions = {}) {
     return c.json({ ok: true, n });
   });
   app.get('/api/admin/analytics', async (c) => adminOnly(c) ?? c.json(await analytics.summary()));
+
+  /* ---- Arabic short-term rental agreements (e-sign) ---- */
+  app.get('/api/admin/contracts/meta', async (c) => {
+    await readyContracts();
+    return c.json({
+      configured: !!contractAdminSecret(),
+      devFallback: !process.env.ADMIN_TOKEN && (!!process.env.CF_PAGES || process.env.STORE !== 'd1'),
+      demoSignPath: DEMO_SIGN_PATH,
+    });
+  });
+  app.post('/api/admin/contracts/login', async (c) => {
+    const secret = contractAdminSecret();
+    if (!secret) return c.json({ error: 'Admin is not configured. Set ADMIN_TOKEN.', code: 'unauthorized' }, 401);
+    const b = await body<{ passcode?: string }>(c);
+    if (!b.passcode || !same(secret, b.passcode)) return c.json({ error: 'Wrong passcode', code: 'unauthorized' }, 401);
+    return c.json({ ok: true, token: secret });
+  });
+  app.get('/api/admin/contracts', async (c) => {
+    const denied = contractAdminOnly(c);
+    if (denied) return denied;
+    await readyContracts();
+    return c.json({ data: (await contracts.list()).map(adminContractView) });
+  });
+  app.post('/api/admin/contracts/demo/reset', async (c) => {
+    const denied = contractAdminOnly(c);
+    if (denied) return denied;
+    const demo = await ensureDemoContract(contracts, { reset: true });
+    return c.json(adminContractView(demo));
+  });
+  app.post('/api/admin/contracts', async (c) => {
+    const denied = contractAdminOnly(c);
+    if (denied) return denied;
+    const created = buildContract(await body<CreateContractInput>(c));
+    await contracts.save(created);
+    return c.json(adminContractView(created), 201);
+  });
+  app.get('/api/admin/contracts/:id', async (c) => {
+    const denied = contractAdminOnly(c);
+    if (denied) return denied;
+    const row = await contracts.getById(c.req.param('id'));
+    if (!row) throw new ContractError('not_found', 'Contract not found');
+    return c.json(adminContractView(row));
+  });
+  app.get('/api/contracts/sign/:token', async (c) => {
+    await readyContracts();
+    const row = await contracts.getByToken(c.req.param('token'));
+    if (!row) throw new ContractError('not_found', 'Contract not found');
+    return c.json(publicContractView(row));
+  });
+  app.post('/api/contracts/sign/:token', async (c) => {
+    await readyContracts();
+    const row = await contracts.getByToken(c.req.param('token'));
+    if (!row) throw new ContractError('not_found', 'Contract not found');
+    const signed = applySignature(row, await body<SignContractInput>(c), { ip: clientIp(c), userAgent: c.req.header('user-agent') ?? null });
+    await contracts.save(signed);
+    return c.json(publicContractView(signed));
+  });
 
   app.all('/api/*', (c) => c.json({ error: 'Not found', code: 'not_found' }, 404));
   return app;
