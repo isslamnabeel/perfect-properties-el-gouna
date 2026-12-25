@@ -49,7 +49,7 @@ function HomeCard({ p }: { p: Property }) {
         <p className="fx">
           <span><Ico id="users" className="ico s" />{cnt(p.maxGuests, 'guest')}</span>
           <span><Ico id="bed" className="ico s" />{cnt(p.bedrooms, 'bed')}</span>
-          <span><Ico id="bath" className="ico s" />{cnt(p.bathrooms, 'bath')}</span>
+          <span><Ico id="bath" className="ico s" />{Number.isInteger(p.bathrooms) ? cnt(p.bathrooms, 'bath') : t('baths_n', { n: p.bathrooms })}</span>
         </p>
         {q && search.checkIn && search.checkOut && <div className="n">{t('incl', { n: cnt(q.nights, 'night'), d: `${date(search.checkIn)} – ${date(search.checkOut)}` })}</div>}
         {cx && cx >= today && <div className="fc"><Ico id="check" className="ico s" />{t('free_cx', { d: date(cx) })}</div>}
@@ -143,7 +143,7 @@ export function Homes() {
           <div className="hfrow" role="group" aria-label={t('f_bd')}>
             {BEDS.map((nBeds) => (
               <button key={nBeds} type="button" className="chip" aria-pressed={search.bedrooms === nBeds} onClick={() => setBeds(nBeds)}>
-                {nBeds === 0 ? t('any') : nBeds === 4 ? '4+' : cnt(nBeds, 'bed')}
+                {nBeds === 0 ? t('any') : `${nBeds}+`}
               </button>
             ))}
           </div>

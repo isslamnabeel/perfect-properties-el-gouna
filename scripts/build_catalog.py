@@ -111,8 +111,8 @@ COPY: dict[str, dict[str, str]] = {
         "details_ar": "الشقة في الدور التاني في المارينا الجديدة، ريسبشن منوّر ومطبخ كامل وأوضة بسرير كينج. البلكونة على المارينا، ومطاعم أبو تيج مشي قصير.",
     },
     "1457066514007355061": {
-        "name_en": "Sabina Lagoon Garden Apartment",
-        "name_ar": "شقة جنينة على لاجون سابينا",
+        "name_en": "Sabina Lagoon Infinity Apartment",
+        "name_ar": "شقة سابينا على البيسين الإنفينيتي",
         "best_en": "A calm lagoon stay close to Downtown",
         "best_ar": "إقامة هادية على اللاجون وقريبة من وسط البلد",
         "desc_en": "A sunlit one-bedroom apartment in Sabina with a terrace, private garden and a shared infinity pool over the lagoon.",
@@ -291,8 +291,8 @@ COPY: dict[str, dict[str, str]] = {
         "details_ar": "التاون هاوس في سابينا ٣ أوض وحمامين ونص. الجنينة هي النجمة: برجولا وقعدات وشوّاية ومطبخ برّه وبلاّنج بول خاص على اللاجون والجبل.",
     },
     "1649164430731803580": {
-        "name_en": "New Marina Terrace Apartment",
-        "name_ar": "شقة بتراس في المارينا الجديدة",
+        "name_en": "New Marina Two-Bedroom Terrace",
+        "name_ar": "شقة أوضتين بتراس في المارينا الجديدة",
         "best_en": "Marina views five minutes from Abu Tig",
         "best_ar": "فيو مارينا وخمس دقايق من أبو تيج",
         "desc_en": "A bright two-bedroom apartment in New Marina with a generous terrace over the marina, a short walk from Abu Tig and the beach.",
@@ -511,8 +511,8 @@ COPY: dict[str, dict[str, str]] = {
         "details_ar": "التاون هاوس في النوبيا العليا، الريسبشن في الأرضي بيفتح على تراس جنب البحيرة. تحت أوضة بحمامها، وفوق أوضتين كوين وبلكونة على البحيرة. أبو تيج مارينا حوالي عشر دقايق مشي.",
     },
     "1836254222768293343": {
-        "name_en": "New Marina Terrace Apartment",
-        "name_ar": "شقة بتراس في المارينا الجديدة",
+        "name_en": "New Marina Three-Bedroom Terrace",
+        "name_ar": "شقة ٣ أوض بتراس في المارينا الجديدة",
         "best_en": "Three en-suite bedrooms and a marina terrace",
         "best_ar": "٣ أوض كل واحدة بحمامها وتراس على المارينا",
         "desc_en": "A ground-floor three-bedroom apartment in New Marina with a private terrace, outdoor dining and a BBQ over the marina.",
@@ -551,8 +551,8 @@ COPY: dict[str, dict[str, str]] = {
         "details_ar": "الفيلا حوالي ١٧٠ متر في ذا ناينز، ٣ أوض وأوضة للمربية وبيسين خاص وتراس وبلكونة وجنينة بفيو البيسين والجولف. الفرش برّه والشوّاية جاهزين للقعدة.",
     },
     "1841621746760372029": {
-        "name_en": "Sabina Lagoon Garden Apartment",
-        "name_ar": "شقة جنينة سابينا على اللاجون",
+        "name_en": "Sabina Ground-Floor Garden Apartment",
+        "name_ar": "شقة جنينة أرضية في سابينا",
         "best_en": "A couple with a garden terrace on the lagoon",
         "best_ar": "اتنين بتراس جنينة على اللاجون",
         "desc_en": "A ground-floor one-bedroom apartment in Sabina with a terrace and patio opening onto the garden and lagoon.",
@@ -916,7 +916,7 @@ def main() -> None:
                     "bestFor": copy["best_ar"],
                     "description": copy["desc_ar"],
                     "details": copy["details_ar"],
-                    "space": space_en,
+                    "space": copy["details_ar"],
                 },
             },
         })

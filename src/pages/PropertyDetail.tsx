@@ -11,6 +11,7 @@ import { Ico, StarfishSvg } from '../components/Icons';
 import { PropertyImage } from '../components/PropertyImage';
 import { AREA_BY_KEY } from '../data/areas';
 import { imgSrc, photoUrl } from '../data/images';
+import { amenityLabel, roomLabel } from '../data/labels';
 import { prefersReducedMotion } from '../hooks/useTheme';
 import { contentLang, useI18n } from '../i18n';
 import type { Key } from '../i18n/locales/en';
@@ -41,6 +42,21 @@ export default function PropertyDetail({ id }: { id: string }) {
     return () => io.disconnect();
   }, [p]);
 
+  useEffect(() => {
+    if (lightbox === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightbox(null);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const photos = p?.photos?.length ? p.photos : [];
+        if (!photos.length) return;
+        const dir = (e.key === 'ArrowRight') === (document.documentElement.dir !== 'rtl') ? 1 : -1;
+        setLightbox((i) => i === null ? i : (i + dir + photos.length) % photos.length);
+      }
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [lightbox, p]);
+
   const promo = useMemo(() => (p ? promotedNights(p, today, promotions) : new Map()), [p, today, promotions]);
   if (!p) return <div className="wrap pg"><p>{t('none')}</p><Link className="btn2" to="/">{t('back_home')}</Link></div>;
 
@@ -50,6 +66,7 @@ export default function PropertyDetail({ id }: { id: string }) {
   const q = free ? quoteFor(p) : null;
   const cx = checkIn ? freeCancelUntil(p, checkIn) : null;
   const d = p.text[cl];
+  const spaceText = d.space ?? '';
   const areaName = AREA_BY_KEY[p.area].text[cl].name;
   const galleryPhotos: PropertyPhoto[] = (p.photos?.length ? p.photos : [{ url: photoUrl(p.image), room: null }]).map((ph) => (typeof ph === 'string' ? { url: ph, room: null } : ph));
   const galleryGroups = galleryPhotos.reduce<{ room: string | null; start: number; photos: PropertyPhoto[] }[]>((groups, ph, i) => {
@@ -94,19 +111,19 @@ export default function PropertyDetail({ id }: { id: string }) {
           <span>{t(`df_${p.kind}` as Key)}</span>
           <span>{t('sleeps', { n: p.maxGuests })}</span>
           <span>{cnt(p.bedrooms, 'bed')}</span>
-          <span>{t('beds_n', { n: p.beds })}</span>
-          <span>{cnt(p.bathrooms, 'bath')}</span>
+          <span>{p.beds === 1 ? t('beds_one') : t('beds_n', { n: p.beds })}</span>
+          <span>{Number.isInteger(p.bathrooms) ? cnt(p.bathrooms, 'bath') : t('baths_n', { n: p.bathrooms })}</span>
         </p>
         <div className="pdd">{(d.details ?? d.description).split(/\n\n+/).map((para) => <p key={para.slice(0, 48)}>{para}</p>)}</div>
-        {(d.space || p.text.en.space) && (
+        {spaceText && !(d.details ?? '').includes(spaceText.slice(0, 48)) && (
           <section className="spaceblk" aria-labelledby="spaceT">
             <h2 id="spaceT">{t('space_title')}</h2>
-            {(d.space || p.text.en.space || '').split(/\n\n+/).map((para) => <p key={para.slice(0, 48)}>{para}</p>)}
+            {spaceText.split(/\n\n+/).map((para) => <p key={para.slice(0, 48)}>{para}</p>)}
           </section>
         )}
         {(p.amenities?.length ?? 0) > 0 && (
           <ul className="amen">
-            {p.amenities.map((a) => <li key={a}>{a}</li>)}
+            {p.amenities.map((a) => <li key={a}>{amenityLabel(a, lang)}</li>)}
           </ul>
         )}
       </div>
@@ -123,7 +140,7 @@ export default function PropertyDetail({ id }: { id: string }) {
         {CHAPTERS.map((c, i) => (
           <section key={c} className="chap" data-ch={c} ref={(el) => { refs.current[c] = el; }} aria-labelledby={`ch-${c}`}>
             <button type="button" className="chapimg" onClick={() => setLightbox(Math.max(0, galleryPhotos.findIndex((ph) => ph.url === p.gallery[c])))} aria-label={t('gallery_open')}>
-              <PropertyImage src={p.gallery[c]} width={1200} height={800} loading={i ? 'lazy' : 'eager'} sizes="(max-width: 759px) 100vw, 60vw" />
+              <PropertyImage src={p.gallery[c]} width={1200} loading={i ? 'lazy' : 'eager'} sizes="(max-width: 759px) 100vw, 60vw" />
             </button>
             <div className="chtx">
               <span className="chn">{String(i + 1).padStart(2, '0')}</span>
@@ -145,8 +162,8 @@ export default function PropertyDetail({ id }: { id: string }) {
                   const i = group.start + j;
                   return (
                     <button key={ph.url + i} type="button" className="galth" onClick={() => setLightbox(i)} aria-label={ph.room ? `${t('gallery_open')}: ${ph.room}` : t('gallery_open')}>
-                      <PropertyImage src={ph.url} full loading="lazy" height={480} alt={ph.room ?? ''} />
-                      {ph.room && <span className="galcap">{ph.room}</span>}
+                      <PropertyImage src={ph.url} full loading="lazy" alt={roomLabel(ph.room, lang)} />
+                      {ph.room && <span className="galcap">{roomLabel(ph.room, lang)}</span>}
                     </button>
                   );
                 })}
@@ -159,12 +176,12 @@ export default function PropertyDetail({ id }: { id: string }) {
       {lightbox !== null && galleryPhotos.length > 0 && (
         <div className="lb" role="dialog" aria-modal="true" aria-label={t('gallery_title')} onClick={() => setLightbox(null)}>
           <button type="button" className="ibtn lbx" aria-label={t('close')} onClick={() => setLightbox(null)}><Ico id="x" /></button>
-          <button type="button" className="lbn prev" aria-label={t('prev_m')} onClick={(e) => { e.stopPropagation(); setLightbox((lightbox + galleryPhotos.length - 1) % galleryPhotos.length); }}><Ico id="chev" className="ico prevI" /></button>
+          <button type="button" className="lbn prev" aria-label={t('prev_photo')} onClick={(e) => { e.stopPropagation(); setLightbox((lightbox + galleryPhotos.length - 1) % galleryPhotos.length); }}><Ico id="chev" className="ico prevI" /></button>
           <figure onClick={(e) => e.stopPropagation()}>
-            <img src={imgSrc(galleryPhotos[lightbox].url, 2560)} alt={galleryPhotos[lightbox].room ?? ''} referrerPolicy="no-referrer" />
-            {galleryPhotos[lightbox].room && <figcaption>{galleryPhotos[lightbox].room}</figcaption>}
+            <img src={imgSrc(galleryPhotos[lightbox].url, 2560)} alt={roomLabel(galleryPhotos[lightbox].room, lang)} referrerPolicy="no-referrer" />
+            {galleryPhotos[lightbox].room && <figcaption>{roomLabel(galleryPhotos[lightbox].room, lang)}</figcaption>}
           </figure>
-          <button type="button" className="lbn next" aria-label={t('next_m')} onClick={(e) => { e.stopPropagation(); setLightbox((lightbox + 1) % galleryPhotos.length); }}><Ico id="chev" className="ico nextI" /></button>
+          <button type="button" className="lbn next" aria-label={t('next_photo')} onClick={(e) => { e.stopPropagation(); setLightbox((lightbox + 1) % galleryPhotos.length); }}><Ico id="chev" className="ico nextI" /></button>
         </div>
       )}
 
