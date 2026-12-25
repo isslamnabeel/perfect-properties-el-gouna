@@ -4,7 +4,6 @@ import { Link, navigate } from '../app/router';
 import { prefersReducedMotion, useTheme } from '../hooks/useTheme';
 import { useSound } from '../hooks/useSound';
 import { LANGS, isLang, useI18n } from '../i18n';
-import { HOT } from '../data/properties';
 import { Ico, StarfishSvg } from './Icons';
 import { Sheet } from './Sheet';
 
@@ -23,7 +22,6 @@ export function Header() {
   const { muted, seaOn, toggleMute, toggleSea } = useSound();
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [spin, setSpin] = useState(false);
 
   useEffect(() => {
     const f = () => setScrolled(scrollY > 8);
@@ -32,10 +30,13 @@ export function Header() {
     return () => removeEventListener('scroll', f);
   }, []);
 
-  /** Boxless 3D starfish: spins, then opens the El Gouna top pick. */
   const explore = () => {
-    setSpin(true);
-    setTimeout(() => { setSpin(false); navigate(`/stay/${HOT[0].id}`); }, prefersReducedMotion() ? 0 : 520);
+    const search = document.getElementById('search');
+    if (search) {
+      search.scrollIntoView({ behavior: prefersReducedMotion() ? 'instant' : 'smooth', block: 'start' });
+    } else {
+      navigate('/#search');
+    }
   };
 
   const langSel = (
@@ -67,7 +68,7 @@ export function Header() {
             </select>
           </label>
           <span className="dsk">{themeBtn}</span>
-          <button type="button" className={`sfb${spin ? ' spin' : ''}`} id="sfBtn" aria-label={t('sf_label')} onClick={explore}>
+          <button type="button" className="sfb" id="sfBtn" onClick={explore}>
             <StarfishSvg />
             <span>{t('sf_txt')}</span>
           </button>

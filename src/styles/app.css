@@ -241,3 +241,9 @@ html[dir=rtl] .chath{padding:14px 16px 12px 60px}
 
 .brkw .brk{border:0;padding:0;margin:4px 0}
 body:has(.bkbar) .ft{padding-bottom:110px}
+
+/* Rotate only the Explore artwork, keeping the label and hit area still. */
+@media (prefers-reduced-motion: no-preference) {
+  #sfBtn svg { animation: explore-turn 12s linear infinite; }
+  @keyframes explore-turn { to { transform: rotate(1turn); } }
+}
