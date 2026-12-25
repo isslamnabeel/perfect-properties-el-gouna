@@ -5,6 +5,7 @@ import {
 import { MemoryStore } from '../src/core/store';
 import { buildSampleProperties } from '../src/data/properties';
 import { createApp } from '../server/app';
+import { handlePagesApi } from '../server/pagesApi';
 import { MemoryContractRepo } from '../src/core/contracts';
 
 const sample = () => buildContract({
@@ -171,5 +172,20 @@ describe('contract API', () => {
     expect(pub.rentAmount).toBe(21000);
     expect(pub.depositAmount).toBe(10000);
     expect(pub.paymentDueDate).toBe('2026-12-25');
+  });
+
+  it('serves the demo contract as JSON through the Pages API handler without D1', async () => {
+    const res = await handlePagesApi(new Request('https://preview.example/api/contracts/sign/demo-mb1-2-102'), {});
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type') ?? '').toContain('application/json');
+    const body = await res.json() as { status: string; nights: number; rentAmount: number; propertyAddress: string };
+    expect(body.status).toBe('pending');
+    expect(body.nights).toBe(3);
+    expect(body.rentAmount).toBe(21000);
+    expect(body.propertyAddress).toContain('MB1-2-102');
+    const login = await handlePagesApi(new Request('https://preview.example/api/admin/contracts/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: 'perfect-dev' }),
+    }), { STORE: 'd1' });
+    expect(login.status).toBe(200);
   });
 });

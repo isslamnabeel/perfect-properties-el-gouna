@@ -56,6 +56,8 @@ every 30 minutes. Everything fits the free plan to start (bundle about 270 KB gz
 
 Local checks: `npm run cf:check` (builds and bundles without deploying), `npm run cf:dev` (runs the Worker with a local D1).
 
+Cloudflare Pages branch previews (`*.pages.dev`) publish the static `dist/` build. `/api/*` is handled by `functions/api/[[path]].ts`, which runs the same Hono app. If the Pages project has no D1 binding, the preview uses in-memory storage and still seeds `/contract/demo-mb1-2-102`.
+
 ## Deploy on a Node server (alternative)
 
 One Node 20+ process is enough: `npm ci && npm run build && npm run start:api` behind HTTPS (Render, Fly, Railway, a VPS). Set `PORT`, `ADMIN_TOKEN`, `PARTNER_API_KEYS` and `DATA_DIR` on a persistent disk.

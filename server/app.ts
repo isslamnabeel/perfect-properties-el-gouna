@@ -35,6 +35,8 @@ const isAdmin = (c: Context) => !!process.env.ADMIN_TOKEN && same(process.env.AD
 export const DEV_ADMIN_PASSCODE = 'perfect-dev';
 export function contractAdminSecret() {
   if (process.env.ADMIN_TOKEN) return process.env.ADMIN_TOKEN;
+  // Pages previews have no ADMIN_TOKEN by default; keep the demo passcode so /contract can be tested.
+  if (process.env.CF_PAGES) return DEV_ADMIN_PASSCODE;
   if (process.env.STORE === 'd1') return '';
   return DEV_ADMIN_PASSCODE;
 }
@@ -251,7 +253,7 @@ export function createApp(store: Store, opts: AppOptions = {}) {
     await readyContracts();
     return c.json({
       configured: !!contractAdminSecret(),
-      devFallback: !process.env.ADMIN_TOKEN && process.env.STORE !== 'd1',
+      devFallback: !process.env.ADMIN_TOKEN && (!!process.env.CF_PAGES || process.env.STORE !== 'd1'),
       demoSignPath: DEMO_SIGN_PATH,
     });
   });
