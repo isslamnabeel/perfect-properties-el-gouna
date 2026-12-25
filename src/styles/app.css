@@ -255,7 +255,8 @@ html.dark .ccard{box-shadow:0 10px 31px 0 rgba(0,0,0,.35)}
 @media (min-width:720px){.cpage .form{grid-template-columns:1fr 1fr}}
 .chk{display:flex!important;align-items:flex-start;gap:10px;grid-template-columns:none!important}
 .chk input{width:22px;min-height:22px;margin-top:4px}
-.clink{word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.clink{word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;direction:ltr;text-align:left}
+.cpage .form select{overflow:hidden;text-overflow:ellipsis}
 .cacts{display:flex;flex-wrap:wrap;gap:8px}
 .clist{list-style:none;padding:0;margin:0;display:grid;gap:12px}
 .crow{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px}

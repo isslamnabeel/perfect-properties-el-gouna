@@ -62,7 +62,7 @@ export default function ContractSign({ token }: { token: string }) {
     { label: 'الوصول', value: formatArabicDate(data.checkIn) },
     { label: 'المغادرة', value: formatArabicDate(data.checkOut) },
     { label: 'الليالي', value: toEastern(data.nights) },
-    { label: 'البالغون / الأطفال', value: `${toEastern(data.adults)} / ${toEastern(data.children)}` },
+    { label: 'الضيوف', value: `${toEastern(data.adults)} بالغ · ${toEastern(data.children)} أطفال` },
     { label: 'الإيجار', value: formatMoney(data.rentAmount, data.currency) },
     { label: 'التأمين', value: formatMoney(data.depositAmount, data.currency) },
   ] : [];

@@ -101,6 +101,7 @@ export default function ContractAdmin() {
   };
 
   const signLink = created ? origin + created.signPath : '';
+  const demo = list.find((c) => c.token === 'demo-mb1-2-102' || c.signPath.endsWith('demo-mb1-2-102'));
 
   const presetHint = useMemo(() => (form.preset === 'custom' ? null : PROPERTY_PRESETS[form.preset]), [form.preset]);
 
@@ -139,8 +140,8 @@ export default function ContractAdmin() {
       <div className="cwrap">
         <section className="ccard">
           <h2>عينة جاهزة للتجربة</h2>
-          <p className="fine">عقد بنتهاوس MB1-2-102 غير موقّع. افتح الرابط من الموبايل، املأ بيانات الضيف، ارفع صورة، ووقّع بإصبعك.</p>
-          <p className="clink">{origin + (meta?.demoSignPath ?? DEMO_SIGN_PATH)}</p>
+          <p className="fine">{demo?.status === 'signed' ? 'عينة MB1-2-102 موقّعة. اضغط إعادة الضبط لتعود غير موقّعة ويمكن تجربتها من جديد.' : 'عقد بنتهاوس MB1-2-102 غير موقّع. افتح الرابط من الموبايل، املأ بيانات الضيف، ارفع صورة، ووقّع بإصبعك.'}</p>
+          <p className="clink">{meta?.demoSignPath ?? DEMO_SIGN_PATH}</p>
           <div className="cacts">
             <a className="btn" href={meta?.demoSignPath ?? DEMO_SIGN_PATH}>فتح عقد العينة</a>
             <button type="button" className="btn2" onClick={() => copy(meta?.demoSignPath ?? DEMO_SIGN_PATH)}>نسخ رابط العينة</button>
@@ -155,7 +156,7 @@ export default function ContractAdmin() {
           <h1 className="pdt">عقد جديد</h1>
           <label className="w">الوحدة
             <select value={form.preset} onChange={(e) => setForm({ ...form, preset: e.target.value as PropertyPresetId })}>
-              <option value="mb1-2-102">{PROPERTY_PRESETS['mb1-2-102'].label} — Penthouse</option>
+              <option value="mb1-2-102">بنتهاوس {PROPERTY_PRESETS['mb1-2-102'].label}</option>
               <option value="g65">{PROPERTY_PRESETS.g65.label}</option>
               <option value="custom">وحدة / عنوان مخصص</option>
             </select>
@@ -192,8 +193,8 @@ export default function ContractAdmin() {
         {created && (
           <section className="ccard">
             <h2>رابط التوقيع جاهز</h2>
-            <p className="fine">{created.propertyLabel} · {created.checkIn} → {created.checkOut}</p>
-            <p className="clink">{signLink}</p>
+            <p className="fine">{created.propertyLabel} · {formatArabicDate(created.checkIn)} — {formatArabicDate(created.checkOut)}</p>
+            <p className="clink">{created.signPath}</p>
             <div className="cacts">
               <button type="button" className="btn" onClick={() => copy(created.signPath)}>نسخ الرابط</button>
               <a className="btn2" href={whatsappShareUrl(signLink, created.guestPrefill.phone)} target="_blank" rel="noreferrer">مشاركة على واتساب</a>
