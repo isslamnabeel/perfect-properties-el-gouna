@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 
 /** Touch/mouse signature pad. Empty until the guest draws; Clear resets the canvas. */
-export function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) => void }) {
+export function SignaturePad({ onChange, clearLabel = 'مسح التوقيع' }: { onChange: (dataUrl: string | null) => void; clearLabel?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const dirty = useRef(false);
@@ -21,7 +21,7 @@ export function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = '#0E4A57';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.1;
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, rect.width, rect.height);
     if (prev) {
@@ -88,7 +88,7 @@ export function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) 
       />
       <div className="sigbar">
         <span className="fine">{empty ? 'وقّع بإصبعك أو بالماوس داخل الإطار' : 'تم التقاط التوقيع'}</span>
-        <button type="button" className="btn2" onClick={clear}>مسح التوقيع</button>
+        <button type="button" className="btn2" onClick={clear}>{clearLabel}</button>
       </div>
     </div>
   );

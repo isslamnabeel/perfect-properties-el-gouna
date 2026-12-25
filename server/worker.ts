@@ -9,7 +9,7 @@
 import { MemoryStore } from '../src/core/store';
 import { buildSampleProperties } from '../src/data/properties';
 import { createApp, syncAllIcal } from './app';
-import { D1ContractRepo, memoryContractRepo } from './contracts';
+import { D1ContractRepo, D1ContractSettingsRepo, memoryContractRepo, memoryContractSettingsRepo } from './contracts';
 import { D1Analytics, D1Store, D1WebhookRepo, type D1Database } from './d1';
 
 interface Env {
@@ -36,6 +36,7 @@ export default {
       webhookRepo: env.DB ? new D1WebhookRepo(env.DB) : undefined,
       analytics: env.DB ? new D1Analytics(env.DB) : undefined,
       contractRepo: env.DB ? new D1ContractRepo(env.DB) : memoryContractRepo(),
+      contractSettings: env.DB ? new D1ContractSettingsRepo(env.DB) : memoryContractSettingsRepo(),
       defer: (p) => ctx.waitUntil(p.catch((e) => console.error('[background]', e))),
     });
     return app.fetch(req, env, ctx as never);
@@ -49,6 +50,7 @@ export default {
         webhookRepo: env.DB ? new D1WebhookRepo(env.DB) : undefined,
         analytics: env.DB ? new D1Analytics(env.DB) : undefined,
         contractRepo: env.DB ? new D1ContractRepo(env.DB) : memoryContractRepo(),
+        contractSettings: env.DB ? new D1ContractSettingsRepo(env.DB) : memoryContractSettingsRepo(),
         defer: (p) => ctx.waitUntil(p),
       });
       const r = await syncAllIcal(store);

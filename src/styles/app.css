@@ -278,7 +278,26 @@ html[dir=rtl] .chath{padding:14px 16px 12px 60px}
 body:has(.bkbar) .ft{padding-bottom:110px}
 
 /* Arabic rental-agreement admin + guest e-sign (standalone, WhatsApp in-app browser) */
-.cpage{min-height:100dvh;background:var(--bg);color:var(--txt);padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.cpage{min-height:100dvh;background:#FAF8F4;color:#1B242B;padding-bottom:calc(32px + env(safe-area-inset-bottom));font-family:Cairo,"IBM Plex Sans Arabic",sans-serif}
+.cpage .chatbar{background:#FAF8F4;border-bottom:1px solid rgba(27,36,43,.08)}
+.cpage .ccard{background:transparent;box-shadow:none;border-radius:0;padding:8px 2px 18px}
+.cpage .btn{background:#0F6B75}
+.cpage .btn2{border-color:rgba(15,107,117,.28);color:#0F6B75}
+.cdoc{font-family:Cairo,"IBM Plex Sans Arabic",sans-serif;color:#1B242B}
+.cdoc h1,.cdoc h2,.cdoc-h3{color:#1B242B}
+.cdoc-hero{position:relative;margin:0 0 22px;border-radius:22px;overflow:hidden;aspect-ratio:3/2;background:#e7e1d6}
+.cdoc-hero img{width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block}
+.cdoc-hero figcaption{position:absolute;inset-inline:0;bottom:0;padding:48px 18px 16px;background:linear-gradient(to top,rgba(16,28,32,.78),transparent);color:#fff;display:grid;gap:6px;justify-items:start}
+.cdoc-badge{font-size:12.5px;letter-spacing:.02em;background:rgba(255,255,255,.16);border-radius:99px;padding:3px 10px}
+.cdoc-hero strong{font-size:clamp(20px,4.6vw,28px);font-weight:600;line-height:1.3}
+.cdoc-hero a{color:#fff;font-weight:600;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.7)}
+.cdoc-sum{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 22px;padding:14px 0;border-block:1px solid rgba(27,36,43,.08)}
+.cdoc-sum div{display:grid;gap:2px}
+.cdoc-sum dt{color:#5c6b73;font-size:12.5px}
+.cdoc-sum dd{margin:0;font-weight:600;color:#0F6B75}
+.pdgal{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding-top:28px}
+.pdgal img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:12px}
+@media (min-width:800px){.pdgal{grid-template-columns:repeat(3,1fr)}.cdoc-sum{grid-template-columns:repeat(4,1fr)}}
 .cpage .chatbar strong{font-weight:600;color:var(--head);font-size:15px}
 .cwrap{width:min(860px,calc(100% - 24px));margin:16px auto 40px;display:grid;gap:16px}
 .clogin{width:min(440px,calc(100% - 24px));margin:28px auto}
@@ -313,7 +332,14 @@ html.dark .ccard{box-shadow:0 10px 31px 0 rgba(0,0,0,.35)}
 .cdoc ul{margin:0 0 8px;padding:0;list-style:none}
 .cdoc li{position:relative;padding-inline-start:1.15em;margin:0 0 4px}
 .cdoc li::before{content:"•";position:absolute;inset-inline-start:0;color:var(--head)}
-.cdoc-date,.cdoc-brand{color:var(--sub);margin:0}
+.cdoc-date,.cdoc-brand,.cdoc-contact{color:var(--sub);margin:0}
+.cdoc-contact,.cdoc-foot{color:#0F6B75}
+.cdoc-foot{margin-top:22px;padding-top:12px;border-top:1px solid rgba(27,36,43,.1);font-size:13.5px}
+.cdoc-prop{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:inherit;background:var(--bg)}
+.cdoc-prop img{width:112px;height:84px;object-fit:cover;border-radius:10px}
+.cdoc-prop b{display:block;color:var(--head)}
+.cdoc-prop em{display:block;margin-top:4px;color:var(--link);font-style:normal;font-weight:600}
+.cdoc-sigprev{max-width:280px;background:transparent;border-bottom:1px solid rgba(27,36,43,.16);mix-blend-mode:multiply}
 .cdoc-hi{display:grid;grid-template-columns:1fr;gap:8px;background:var(--bg);border-radius:14px;padding:12px;margin:12px 0}
 @media (min-width:520px){.cdoc-hi{grid-template-columns:1fr 1fr}}
 .cdoc-hi div{display:grid;gap:2px}
@@ -321,7 +347,7 @@ html.dark .ccard{box-shadow:0 10px 31px 0 rgba(0,0,0,.35)}
 .cdoc-hi dd{margin:0;font-weight:600;color:var(--head)}
 .cdoc-signs{display:grid;gap:16px;margin-top:20px}
 @media (min-width:720px){.cdoc-signs{grid-template-columns:1fr 1fr}}
-.cdoc-sig{display:block;max-width:240px;height:auto;background:#fff;border-bottom:1px solid var(--line)}
+.cdoc-sig{display:block;max-width:240px;height:auto;background:transparent;border-bottom:1px solid rgba(27,36,43,.18);mix-blend-mode:multiply}
 .cdoc-audit{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
 .cpage .ok{justify-items:start}
 .cpage .pdt{font-size:clamp(26px,5vw,36px)}

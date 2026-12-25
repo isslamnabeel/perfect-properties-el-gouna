@@ -13,6 +13,8 @@ import catalog from './catalog.json';
 type Seed = Omit<Property, 'blockedDates' | 'unbookedDates' | 'rooms' | 'seasonalRates' | 'airbnbIcalUrl' | 'bookingComIcalUrl' | 'lastSyncedAt' | 'photos' | 'amenities' | 'kind' | 'beds'> & {
   kind?: PropertyKind;
   beds?: number;
+  photos?: PropertyPhoto[];
+  amenities?: string[];
   /** Sample bookings as day offsets from today: [from, to). */
   booked: [number, number][];
 };
@@ -30,6 +32,24 @@ const SEEDS: Seed[] = [
     text: { en: { name: 'Sabina Pool Villa', bestFor: 'A family who wants a private pool', description: 'Quiet fairway views, a private pool and a shaded pergola.' }, ar: { name: 'فيلا سابينا بحمام سباحة', bestFor: 'عيلة عايزة حمام سباحة خاص', description: 'فيو هادي على الجولف، وحمام سباحة خاص وبرجولة ضل.' } } },
   { id: 'p3', area: 'marina', kind: 'penthouse', image: 'villa-3', gallery: g('villa-3', 'villa-4', 'scarab-1', 'area-marina'), bedrooms: 2, beds: 2, bathrooms: 2, maxGuests: 4, nightlyRate: 14500, cleaningFee: 900, freeCancelDays: 7, rating: 4.9, reviewCount: 57, features: ['sea', 'marina'], deep: ['penthouse', 'seaview', 'wifi', 'freecancel', 'beachclub', 'airportpickup'], booked: [[12, 16]],
     text: { en: { name: 'Marina View Penthouse', bestFor: 'Friends who want the marina nights', description: 'A wide balcony over the yachts, steps from the marina cafés.' }, ar: { name: 'بنتهاوس على المارينا', bestFor: 'أصحاب عايزين سهر المارينا', description: 'بلكونة واسعة على اليخوت، خطوتين من كافيهات المارينا.' } } },
+  { id: 'mb1-2-102', area: 'marina', kind: 'penthouse', image: 'mb1-2-102-view', gallery: g('mb1-2-102-view', 'mb1/01', 'mb1/08', 'mb1/19'), bedrooms: 3, beds: 4, bathrooms: 2, maxGuests: 6, nightlyRate: 7000, cleaningFee: 900, freeCancelDays: 7, rating: 0, reviewCount: 0, features: ['sea', 'marina', 'family'], deep: ['penthouse', 'seaview', 'wifi', 'parking', 'bbq', 'freecancel', 'selfcheckin', 'kidfriendly', 'petfriendly'], booked: [],
+    photos: [
+      { url: 'mb1-2-102-view', room: 'Terrace' },
+      { url: 'mb1/01', room: 'Living room' }, { url: 'mb1/02', room: 'Living room' },
+      { url: 'mb1/03', room: 'Full kitchen' }, { url: 'mb1/04', room: 'Kitchenette' }, { url: 'mb1/05', room: 'Kitchenette' },
+      { url: 'mb1/06', room: 'Dining area' },
+      { url: 'mb1/07', room: 'Bedroom 1' }, { url: 'mb1/08', room: 'Bedroom 1' }, { url: 'mb1/09', room: 'Bedroom 1' }, { url: 'mb1/10', room: 'Bedroom 1' },
+      { url: 'mb1/11', room: 'Bedroom 2' }, { url: 'mb1/12', room: 'Bedroom 2' }, { url: 'mb1/13', room: 'Bedroom 2' }, { url: 'mb1/14', room: 'Bedroom 2' },
+      { url: 'mb1/15', room: 'Bedroom 3' }, { url: 'mb1/16', room: 'Bedroom 3' },
+      { url: 'mb1/17', room: 'Full bathroom 1' }, { url: 'mb1/18', room: 'Full bathroom 2' },
+      ...Array.from({ length: 9 }, (_, i) => ({ url: `mb1/${String(i + 19).padStart(2, '0')}`, room: 'Exterior' })),
+      ...Array.from({ length: 11 }, (_, i) => ({ url: `mb1/${String(i + 28).padStart(2, '0')}`, room: 'Additional photos' })),
+    ],
+    amenities: ['Sea view', 'Marina nearby', 'Beach access', 'BBQ', 'Wi-Fi', 'Parking'],
+    text: {
+      en: { name: 'MB1-2-102 Abu Tig Marina Penthouse', bestFor: 'Up to 6 guests who want the marina and a private roof', description: 'A penthouse in the heart of Abu Tig Marina, El Gouna, with 3 bedrooms, 4 beds and 2 baths. A private rooftop with a BBQ grill looks over the marina and the sea. Restaurants, cafés and the beach are a short walk away.', details: 'This penthouse sits in the heart of Abu Tig Marina, with restaurants, cafés and the beach a short walk away. Inside there are 3 bedrooms, 4 beds and 2 baths: a king bedroom with its own bathroom, a queen bedroom and a single bedroom that share the second bathroom, plus a sofa bed in the living room. The kitchen is fully equipped, every room is air-conditioned, and there is a desk for work. A private entrance keeps the stay quiet.', space: 'Bedroom 1 has a king bed. Bedroom 2 has a queen bed. Bedroom 3 has a single bed. The living room has a sofa bed. The private rooftop has a BBQ grill and views over the marina and the sea.' },
+      ar: { name: 'بنتهاوس MB1-2-102 أبوتيج مارينا', bestFor: 'لحد ٦ ضيوف عايزين المارينا وسطح خاص', description: 'بنتهاوس في قلب أبوتيج مارينا بالجونة: ٣ غرف نوم و٤ سراير وحمامين. سطح خاص فيه شواية وإطلالة على المارينا والبحر، والمطاعم والكافيهات والشاطئ على مسافة مشي.', details: 'البنتهاوس في قلب أبوتيج مارينا، والمطاعم والكافيهات والشاطئ على مسافة مشي. جوّه ٣ غرف نوم و٤ سراير وحمامين: أوضة كينج بحمامها، وأوضة كوين وأوضة سنجل بيشتركوا في الحمام التاني، وكنبة سرير في الريسبشن. المطبخ كامل، وكل الأوض مكيفة، وفيه مكتب للشغل. المدخل الخاص بيخلي الإقامة أهدى.', space: 'أوضة ١ فيها سرير كينج. أوضة ٢ فيها سرير كوين. أوضة ٣ فيها سرير سنجل. الريسبشن فيه كنبة سرير. السطح الخاص فيه شواية وفيو على المارينا والبحر.' },
+    } },
   { id: 'p4', area: 'ancient', kind: 'villa', image: 'villa-2', gallery: g('villa-2', 'villa-1', 'scarab-3', 'lagoon-1'), bedrooms: 4, beds: 4, bathrooms: 4, maxGuests: 8, nightlyRate: 38000, cleaningFee: 2000, freeCancelDays: 14, rating: 4.97, reviewCount: 29, features: ['pool', 'golf', 'family'], deep: ['villa', 'lagoonview', 'lagoonaccess', 'privatepool', 'heatedpool', 'garden', 'bbq', 'wifi', 'parking', 'longstay', 'golfaccess', 'kidfriendly', 'airportpickup'], booked: [[0, 3]],
     text: { en: { name: 'Ancient Sands Pool Villa', bestFor: 'Two families together', description: 'Room for two families, with a big pool terrace on the lagoon.' }, ar: { name: 'فيلا أنشنت ساندز', bestFor: 'عيلتين مع بعض', description: 'مكان لعيلتين، وتراس كبير بحمام سباحة على اللاجون.' } } },
   { id: 'p5', area: 'marina', kind: 'apartment', image: 'scarab-1', gallery: g('scarab-1', 'scarab-2', 'scarab-4', 'villa-4'), bedrooms: 2, beds: 2, bathrooms: 1, maxGuests: 4, nightlyRate: 9800, cleaningFee: 700, freeCancelDays: 7, rating: 4.78, reviewCount: 88, features: ['marina', 'family'], deep: ['apartment', 'poolview', 'garden', 'wifi', 'freecancel', 'kidfriendly', 'petfriendly'], booked: [[10, 13]],
@@ -74,7 +94,7 @@ export function buildSampleProperties(today: ISODate = cairoToday()): Property[]
   const samples = SEEDS.map(({ booked, ...s }) => {
     const blockedDates: ISODate[] = [];
     for (const [a, b] of booked) for (let i = a; i < b; i++) blockedDates.push(addDays(today, i));
-    return finish({ ...s, kind: s.kind ?? kindFromDeep(s.deep), beds: s.beds ?? s.bedrooms, photos: [], amenities: [], blockedDates }, today);
+    return finish({ ...s, kind: s.kind ?? kindFromDeep(s.deep), beds: s.beds ?? s.bedrooms, photos: s.photos ?? [], amenities: s.amenities ?? [], blockedDates }, today);
   });
   const homes = (catalog as CatalogUnit[]).map((unit) => {
     const { sourceId: _sourceId, ...u } = unit;

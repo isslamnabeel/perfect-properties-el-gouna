@@ -22,6 +22,7 @@ const ROOM_AR: Record<string, string> = {
   'Living room 1': 'الريسبشن ١',
   'Living room 2': 'الريسبشن ٢',
   'Full kitchen': 'المطبخ',
+  Kitchenette: 'مطبخ صغير',
   'Dining area': 'السفرة',
   'Dining area 1': 'السفرة ١',
   'Dining area 2': 'السفرة ٢',

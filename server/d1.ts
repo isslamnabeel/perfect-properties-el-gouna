@@ -35,6 +35,9 @@ const SCHEMA = [
   )`,
   'CREATE INDEX IF NOT EXISTS contracts_created ON contracts (created_at DESC)',
   'CREATE INDEX IF NOT EXISTS contracts_status ON contracts (status)',
+  `CREATE TABLE IF NOT EXISTS contract_settings (
+    id TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at TEXT NOT NULL
+  )`,
 ];
 
 type Ns = 'property' | 'booking' | 'notify' | 'chat' | 'split' | 'config' | 'webhook';
@@ -82,6 +85,11 @@ export class D1Store implements Store {
     if (missing.length) await this.rec.batch(missing.map((p) => this.rec.stmt('property', p.id, p)));
     const refreshed = refreshCatalogProperties([...one, ...missing]).filter((p) => p.id.startsWith('g'));
     if (refreshed.length) await this.rec.batch(refreshed.map((p) => this.rec.stmt('property', p.id, p)));
+    const penthouse = buildSampleProperties().find((p) => p.id === 'mb1-2-102');
+    const existing = [...one, ...missing].find((p) => p.id === 'mb1-2-102');
+    if (penthouse) {
+      await this.rec.put('property', penthouse.id, existing ? { ...penthouse, blockedDates: existing.blockedDates, unbookedDates: existing.unbookedDates } : penthouse);
+    }
   }
 
   listProperties() { return this.rec.list<Property>('property'); }

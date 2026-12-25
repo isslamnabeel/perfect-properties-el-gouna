@@ -6,17 +6,54 @@
 import { cairoToday, isISODate, nightsBetween } from './dates';
 import type { ISODate } from './types';
 
-export const FIRST_PARTY_EMAIL = 'perfectpropertieselgouna@gmail.com';
+export const FIRST_PARTY_EMAIL = 'Gouny@perfectproperties.net';
+
+/** Official company account shown on every rental agreement, including the signed PDF. */
+export const COMPANY_BANK = {
+  bankName: 'Commercial International Bank (CIB)',
+  beneficiary: 'Perfect Properties Co.',
+  accountNumber: '100027300019',
+  currency: 'EGP (جنيه مصري)',
+  bankAddress: '4 Airport Road, Banks Complex, El Kawther, Hurghada',
+  swift: 'CIBEEGCX019',
+  iban: 'EG520010001900000100027300019',
+} as const;
+
+/** Keep Latin account numbers and codes in left-to-right order inside Arabic clauses. */
+export function ltrIsolate(value: string) {
+  return `\u2066${value}\u2069`;
+}
+
+export const COMPANY_BANK_BULLETS = [
+  `اسم البنك: ${ltrIsolate(COMPANY_BANK.bankName)}`,
+  `اسم المستفيد: ${ltrIsolate(COMPANY_BANK.beneficiary)}`,
+  `رقم الحساب: ${ltrIsolate(COMPANY_BANK.accountNumber)}`,
+  `العملة: ${COMPANY_BANK.currency}`,
+  `عنوان البنك: ${ltrIsolate(COMPANY_BANK.bankAddress)}`,
+  `رمز السويفت (SWIFT): ${ltrIsolate(COMPANY_BANK.swift)}`,
+  `رقم الـ IBAN: ${ltrIsolate(COMPANY_BANK.iban)}`,
+] as const;
 export const CONTRACT_CURRENCIES = ['EGP', 'EUR', 'USD'] as const;
 export type ContractCurrency = (typeof CONTRACT_CURRENCIES)[number];
 export type ContractStatus = 'pending' | 'signed';
-export type PropertyPresetId = 'mb1-2-102' | 'g65' | 'custom';
+export type PropertyPresetId = 'mb1-2-102' | 'mb35-0-104' | 'g65' | 'custom';
 
-export const PROPERTY_PRESETS: Record<Exclude<PropertyPresetId, 'custom'>, { id: PropertyPresetId; label: string; address: string }> = {
+export const PROPERTY_PRESETS: Record<Exclude<PropertyPresetId, 'custom'>, { id: PropertyPresetId; label: string; address: string; imageUrl?: string; pageUrl?: string; location?: string }> = {
   'mb1-2-102': {
     id: 'mb1-2-102',
     label: 'MB1-2-102 — أبوتيج مارينا، الجونة',
     address: 'MB1-2-102، أبوتيج مارينا، الجونة، محافظة البحر الأحمر',
+    imageUrl: '/img/mb1-2-102.jpg',
+    pageUrl: 'https://perfectproperties.net/stay/mb1-2-102',
+    location: 'أبوتيج مارينا، الجونة',
+  },
+  'mb35-0-104': {
+    id: 'mb35-0-104',
+    label: 'MB35-0-104 — المارينا الجديدة، الجونة',
+    address: 'شقة رقم MB35-0-104، المارينا الجديدة، الجونة، محافظة البحر الأحمر، جمهورية مصر العربية',
+    imageUrl: '/assets/mb35-0-104-hero.jpg',
+    pageUrl: 'https://perfectproperties.net/stay/g31803580',
+    location: 'المارينا الجديدة، الجونة',
   },
   g65: {
     id: 'g65',
@@ -35,6 +72,8 @@ export interface ContractGuestPrefill {
   name: string;
   phone: string;
   email: string;
+  nationalId?: string;
+  address?: string;
 }
 
 export interface ContractSignature {
@@ -72,6 +111,8 @@ export interface RentalContract {
   currency: ContractCurrency;
   paymentDueDate: ISODate;
   depositAmount: number;
+  propertyImageUrl: string | null;
+  propertyPageUrl: string | null;
   guestPrefill: ContractGuestPrefill;
   signature: ContractSignature | null;
 }
@@ -93,6 +134,10 @@ export interface CreateContractInput {
   guestName?: string;
   guestPhone?: string;
   guestEmail?: string;
+  guestNationalId?: string;
+  guestAddress?: string;
+  propertyImageUrl?: string;
+  propertyPageUrl?: string;
 }
 
 export interface SignContractInput {
@@ -111,6 +156,23 @@ export interface ContractRepo {
   getById(id: string): Promise<RentalContract | null>;
   getByToken(token: string): Promise<RentalContract | null>;
   save(c: RentalContract): Promise<void>;
+}
+
+export interface ContractSettingsRepo {
+  getFirstPartySignature(): Promise<string | null>;
+  saveFirstPartySignature(dataUrl: string): Promise<void>;
+}
+
+export class MemoryContractSettingsRepo implements ContractSettingsRepo {
+  protected signature: string | null = null;
+  async getFirstPartySignature() { return this.signature; }
+  async saveFirstPartySignature(dataUrl: string) { this.signature = dataUrl; }
+}
+
+export function assertSignaturePng(dataUrl: string) {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || dataUrl.length < 32 || dataUrl.length > 1_200_000) {
+    throw new ContractError('invalid', 'Signature image is required');
+  }
 }
 
 export class MemoryContractRepo implements ContractRepo {
@@ -222,7 +284,7 @@ function newId(prefix: string) {
 
 export function resolveProperty(input: CreateContractInput): { preset: PropertyPresetId; label: string; address: string } {
   const preset = input.preset ?? 'custom';
-  if (preset === 'mb1-2-102' || preset === 'g65') {
+  if (preset === 'mb1-2-102' || preset === 'mb35-0-104' || preset === 'g65') {
     const p = PROPERTY_PRESETS[preset];
     return { preset, label: p.label, address: input.propertyAddress?.trim() || p.address };
   }
@@ -235,8 +297,32 @@ export function resolveProperty(input: CreateContractInput): { preset: PropertyP
 /** Fixed sample signing token so Islam can open a ready penthouse contract on his phone. */
 export const DEMO_CONTRACT_TOKEN = 'demo-mb1-2-102';
 export const DEMO_CONTRACT_ID = 'CTR-DEMO-MB1-2-102';
+export const DEMO_MB35_TOKEN = 'demo-mb35-0-104';
+export const DEMO_MB35_ID = 'CTR-DEMO-MB35-0-104';
 export const CONTRACT_HUB_PATH = '/contract';
 export const DEMO_SIGN_PATH = `/contract/${DEMO_CONTRACT_TOKEN}`;
+export const DEMO_MB35_SIGN_PATH = `/contract/${DEMO_MB35_TOKEN}`;
+
+const DEMO_TENANT = {
+  guestName: 'شيريهان أحمد فؤاد دسوقي',
+  guestAddress: '22 شارع الشهيد محمد قناية، قسم النزهة، القاهرة',
+  guestNationalId: '28211078800603',
+  guestPhone: '',
+} as const;
+
+export function normalizeGuestPrefill(prefill?: Partial<ContractGuestPrefill> | null): ContractGuestPrefill {
+  return {
+    name: prefill?.name ?? '',
+    phone: prefill?.phone ?? '',
+    email: prefill?.email ?? '',
+    nationalId: prefill?.nationalId ?? '',
+    address: prefill?.address ?? '',
+  };
+}
+
+function stampDemo(created: RentalContract, id: string, token: string): RentalContract {
+  return { ...created, id, token, status: 'pending', signature: null, guestPrefill: normalizeGuestPrefill(created.guestPrefill) };
+}
 
 export function buildDemoContract(now: Date = new Date()): RentalContract {
   const created = buildContract({
@@ -252,14 +338,59 @@ export function buildDemoContract(now: Date = new Date()): RentalContract {
     currency: 'EGP',
     paymentDueDate: '2026-12-25',
     depositAmount: 10000,
+    ...DEMO_TENANT,
   }, now);
-  return { ...created, id: DEMO_CONTRACT_ID, token: DEMO_CONTRACT_TOKEN, status: 'pending', signature: null };
+  return stampDemo(created, DEMO_CONTRACT_ID, DEMO_CONTRACT_TOKEN);
 }
 
-/** Insert the unsigned sample, or reset it so the demo link can be signed again. */
+export function buildDemoMb35Contract(now: Date = new Date()): RentalContract {
+  const created = buildContract({
+    preset: 'mb35-0-104',
+    propertyAddress: PROPERTY_PRESETS['mb35-0-104'].address,
+    agreementDate: '2026-12-25',
+    checkIn: '2027-01-06',
+    checkOut: '2027-01-09',
+    adults: 2,
+    children: 3,
+    petsAllowed: false,
+    rentAmount: 21000,
+    currency: 'EGP',
+    paymentDueDate: '2026-12-25',
+    depositAmount: 10000,
+    ...DEMO_TENANT,
+  }, now);
+  return stampDemo(created, DEMO_MB35_ID, DEMO_MB35_TOKEN);
+}
+
+function demoNeedsRefresh(existing: RentalContract, seed: RentalContract) {
+  if (existing.status !== 'pending' || existing.signature) return false;
+  const prefill = normalizeGuestPrefill(existing.guestPrefill);
+  return prefill.name !== seed.guestPrefill.name
+    || prefill.address !== seed.guestPrefill.address
+    || prefill.nationalId !== seed.guestPrefill.nationalId
+    || prefill.phone !== ''
+    || existing.checkIn !== seed.checkIn
+    || existing.checkOut !== seed.checkOut
+    || existing.propertyLabel !== seed.propertyLabel
+    || existing.propertyAddress !== seed.propertyAddress
+    || existing.preset !== seed.preset
+    || existing.propertyImageUrl !== seed.propertyImageUrl
+    || existing.propertyPageUrl !== seed.propertyPageUrl;
+}
+
+async function ensureOneDemo(repo: ContractRepo, seed: RentalContract, reset: boolean) {
+  const existing = await repo.getByToken(seed.token);
+  if (!existing || reset || demoNeedsRefresh(existing, seed)) {
+    await repo.save({ ...seed, createdAt: existing?.createdAt ?? seed.createdAt });
+  }
+  return (await repo.getByToken(seed.token))!;
+}
+
+/** Insert the unsigned samples, or reset them so the demo links can be signed again. */
 export async function ensureDemoContract(repo: ContractRepo, opts: { reset?: boolean } = {}) {
-  const existing = await repo.getByToken(DEMO_CONTRACT_TOKEN);
-  if (!existing || opts.reset) await repo.save(buildDemoContract());
+  const reset = !!opts.reset;
+  await ensureOneDemo(repo, buildDemoContract(), reset);
+  await ensureOneDemo(repo, buildDemoMb35Contract(), reset);
   return (await repo.getByToken(DEMO_CONTRACT_TOKEN))!;
 }
 
@@ -302,11 +433,15 @@ export function buildContract(input: CreateContractInput, now: Date = new Date()
     currency,
     paymentDueDate: input.paymentDueDate,
     depositAmount,
-    guestPrefill: {
+    propertyImageUrl: (input.propertyImageUrl ?? (property.preset !== 'custom' ? PROPERTY_PRESETS[property.preset].imageUrl : '') ?? '').trim() || null,
+    propertyPageUrl: (input.propertyPageUrl ?? (property.preset !== 'custom' ? PROPERTY_PRESETS[property.preset].pageUrl : '') ?? '').trim() || null,
+    guestPrefill: normalizeGuestPrefill({
       name: (input.guestName ?? '').trim(),
       phone: (input.guestPhone ?? '').trim(),
       email: guestEmail,
-    },
+      nationalId: (input.guestNationalId ?? '').trim(),
+      address: (input.guestAddress ?? '').trim(),
+    }),
     signature: null,
   };
 }
@@ -373,11 +508,12 @@ const blank = '________________';
 
 export function renderContract(c: RentalContract): RenderedContract {
   const g = c.signature;
-  const name = g?.fullName || c.guestPrefill.name || blank;
-  const nid = g?.nationalId || blank;
-  const address = g?.address || blank;
-  const phone = g?.phone || c.guestPrefill.phone || blank;
-  const email = g?.email || c.guestPrefill.email || '';
+  const prefill = normalizeGuestPrefill(c.guestPrefill);
+  const name = g?.fullName || prefill.name || blank;
+  const nid = g?.nationalId || prefill.nationalId || blank;
+  const address = g?.address || prefill.address || blank;
+  const phone = g?.phone || prefill.phone || blank;
+  const email = g?.email || prefill.email || '';
   const pets = c.petsAllowed ? 'مسموح باصطحاب حيوان أليف.' : 'غير مسموح باصطحاب حيوان أليف.';
   const rent = formatMoney(c.rentAmount, c.currency);
   const deposit = formatMoney(c.depositAmount, c.currency);
@@ -452,7 +588,9 @@ export function renderContract(c: RentalContract): RenderedContract {
           `رسوم الإيجار بالكامل: ${rent}، مستحقة بتاريخ ${formatArabicDate(c.paymentDueDate)}.`,
           `التأمين: ${deposit}، مستحق يوم الوصول.`,
           'يجب على الطرف الثاني دفع الدفعات في الوقت المحدد وإلا سيتم إلغاء الإيجار دون إشعار مسبق، ولا يحق له استرداد ما تم دفعه مسبقاً لما ترتب عليه من خسارة للطرف الأول.',
+          'يتم السداد على الحساب البنكي الرسمي للطرف الأول:',
         ],
+        bullets: [...COMPANY_BANK_BULLETS],
       },
       {
         n: 6, title: 'سياسة إلغاء الحجز من الطرف الثاني',
@@ -527,9 +665,10 @@ export function renderContract(c: RentalContract): RenderedContract {
 }
 
 /** Public signing payload: booking facts + rendered text, never the ID photo. */
-export function publicContractView(c: RentalContract) {
+export function publicContractView(c: RentalContract, firstPartySignatureDataUrl: string | null = null) {
   const rendered = renderContract(c);
   return {
+    firstPartySignatureDataUrl,
     token: c.token,
     status: c.status,
     agreementDate: c.agreementDate,
@@ -545,7 +684,9 @@ export function publicContractView(c: RentalContract) {
     currency: c.currency,
     paymentDueDate: c.paymentDueDate,
     depositAmount: c.depositAmount,
-    guestPrefill: c.guestPrefill,
+    propertyImageUrl: c.propertyImageUrl || (c.preset !== 'custom' ? PROPERTY_PRESETS[c.preset].imageUrl ?? null : null),
+    propertyPageUrl: c.propertyPageUrl || (c.preset !== 'custom' ? PROPERTY_PRESETS[c.preset].pageUrl ?? null : null),
+    guestPrefill: normalizeGuestPrefill(c.guestPrefill),
     rendered,
     signature: c.signature
       ? {
@@ -562,9 +703,9 @@ export function publicContractView(c: RentalContract) {
   };
 }
 
-export function adminContractView(c: RentalContract) {
+export function adminContractView(c: RentalContract, firstPartySignatureDataUrl: string | null = null) {
   return {
-    ...publicContractView(c),
+    ...publicContractView(c, firstPartySignatureDataUrl),
     id: c.id,
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
