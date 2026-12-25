@@ -15,6 +15,8 @@ const Promotions = lazy(() => import('./pages/Promotions'));
 const Loyalty = lazy(() => import('./pages/Loyalty'));
 const SplitTrip = lazy(() => import('./pages/SplitTrip'));
 const ChatPage = lazy(() => import('./pages/ChatPage'));
+const ContractAdmin = lazy(() => import('./pages/ContractAdmin'));
+const ContractSign = lazy(() => import('./pages/ContractSign'));
 
 export function App() {
   const { path } = useLocation();
@@ -27,6 +29,19 @@ export function App() {
       <>
         <Sprite />
         <Suspense fallback={null}><ChatPage /></Suspense>
+      </>
+    );
+  }
+
+  // Contract admin + guest e-sign: standalone RTL pages that work inside WhatsApp's browser.
+  if (path === '/contracts/admin' || path.startsWith('/sign/')) {
+    const token = path.startsWith('/sign/') ? decodeURIComponent(path.slice('/sign/'.length)) : '';
+    return (
+      <>
+        <Sprite />
+        <Suspense fallback={null}>
+          {path === '/contracts/admin' ? <ContractAdmin /> : <ContractSign token={token} />}
+        </Suspense>
       </>
     );
   }

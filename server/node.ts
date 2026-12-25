@@ -6,9 +6,9 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { existsSync, readFileSync } from 'node:fs';
 import { createApp } from './app';
-import { createStore } from './store';
+import { createNodeContractRepo, createStore } from './store';
 
-const app = createApp(createStore());
+const app = createApp(createStore(), { contractRepo: createNodeContractRepo() });
 
 if (existsSync('dist/index.html')) {
   const index = readFileSync('dist/index.html', 'utf8');

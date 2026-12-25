@@ -241,3 +241,51 @@ html[dir=rtl] .chath{padding:14px 16px 12px 60px}
 
 .brkw .brk{border:0;padding:0;margin:4px 0}
 body:has(.bkbar) .ft{padding-bottom:110px}
+
+/* Arabic rental-agreement admin + guest e-sign (standalone, WhatsApp in-app browser) */
+.cpage{min-height:100dvh;background:var(--bg);color:var(--txt);padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+.cpage .chatbar strong{font-weight:600;color:var(--head);font-size:15px}
+.cwrap{width:min(860px,calc(100% - 24px));margin:16px auto 40px;display:grid;gap:16px}
+.clogin{width:min(440px,calc(100% - 24px));margin:28px auto}
+.clogin.form{grid-template-columns:1fr}
+.clogin h1,.clogin p,.clogin .fine,.clogin .note,.clogin .err{grid-column:1/-1}
+.ccard{background:var(--card);border-radius:var(--r);box-shadow:0 10px 31px 0 rgba(7,40,60,.10);padding:18px 16px;display:grid;gap:12px}
+html.dark .ccard{box-shadow:0 10px 31px 0 rgba(0,0,0,.35)}
+.cpage .form{grid-template-columns:1fr}
+@media (min-width:720px){.cpage .form{grid-template-columns:1fr 1fr}}
+.chk{display:flex!important;align-items:flex-start;gap:10px;grid-template-columns:none!important}
+.chk input{width:22px;min-height:22px;margin-top:4px}
+.clink{word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.cacts{display:flex;flex-wrap:wrap;gap:8px}
+.clist{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.crow{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px}
+@media (min-width:720px){.crow{grid-template-columns:1fr auto;align-items:start}}
+.cid{width:min(220px,100%);border-radius:10px;border:1px solid var(--line);object-fit:cover;max-height:160px}
+.cid.preview{width:100%;max-height:240px;object-fit:contain;background:var(--bg)}
+.filebtn{position:relative}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn span{display:flex;align-items:center;min-height:48px;border:1px dashed var(--link);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--head);font-weight:500}
+.pdfsrc{position:absolute;inset-inline-start:-12000px;top:0;width:794px;background:#fff;padding:24px}
+.sigpad{display:grid;gap:8px}
+.sigcanvas{width:100%;height:180px;border:1px dashed var(--link);border-radius:14px;background:#fff;touch-action:none;cursor:crosshair}
+.sigbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cdoc{color:var(--txt);line-height:1.75;font-size:15.5px}
+.cdoc h1{font-size:clamp(24px,5vw,34px);color:var(--head);margin:4px 0 6px;font-weight:600}
+.cdoc h2{font-size:18px;color:var(--head);margin:18px 0 8px}
+.cdoc h3,.cdoc-h3{font-family:"IBM Plex Sans Arabic","IBM Plex Sans",sans-serif;font-size:16px;font-weight:600;color:#0B6E78;margin:12px 0 6px;letter-spacing:0}
+.cdoc p{margin:0 0 8px}
+.cdoc ul{margin:0 0 8px;padding:0;list-style:none}
+.cdoc li{position:relative;padding-inline-start:1.15em;margin:0 0 4px}
+.cdoc li::before{content:"•";position:absolute;inset-inline-start:0;color:var(--head)}
+.cdoc-date,.cdoc-brand{color:var(--sub);margin:0}
+.cdoc-hi{display:grid;grid-template-columns:1fr;gap:8px;background:var(--bg);border-radius:14px;padding:12px;margin:12px 0}
+@media (min-width:520px){.cdoc-hi{grid-template-columns:1fr 1fr}}
+.cdoc-hi div{display:grid;gap:2px}
+.cdoc-hi dt{color:var(--sub);font-size:12.5px}
+.cdoc-hi dd{margin:0;font-weight:600;color:var(--head)}
+.cdoc-signs{display:grid;gap:16px;margin-top:20px}
+@media (min-width:720px){.cdoc-signs{grid-template-columns:1fr 1fr}}
+.cdoc-sig{display:block;max-width:240px;height:auto;background:#fff;border-bottom:1px solid var(--line)}
+.cdoc-audit{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
+.cpage .ok{justify-items:start}
+.cpage .pdt{font-size:clamp(26px,5vw,36px)}

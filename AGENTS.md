@@ -17,11 +17,12 @@ src/core/            Framework-free business logic shared by web, API and the fu
   splitTrip.ts       Split the Trip: parties, room tiers, shares that add up exactly, valU installments
   store.ts           Store port + MemoryStore + change events (the ONE source of truth)
   service.ts         createService(store): every business operation; web, API and chat all call this
+  contracts.ts       Arabic short-term rental agreement: master text, numbering, sign lock, audit
 src/data/            Sample homes, areas, deep filters, elGounaEvents.json (+ schema)
 src/services/        icalSync, eventsFeed, partnerApi (typed contract + client), apiClient (HTTP → local fallback), chatOffline, analytics
 src/i18n/            12 locales; detect.ts is pure (server uses it); en.ts is the reference
 src/components/      Header, HotProperties, SearchCard, QuickFilters, Neighborhoods, Homes, Events, Calendar, ChatPanel …
-src/pages/           Home, PropertyDetail, Booking (2 steps), Promotions, Loyalty, SplitTrip, ChatPage (/chat)
+src/pages/           Home, PropertyDetail, Booking (2 steps), Promotions, Loyalty, SplitTrip, ChatPage (/chat), ContractAdmin (/contracts/admin), ContractSign (/sign/:token)
 src/styles/          mockup.css (the approved mockup's CSS, verbatim except asset paths) + app.css (new parts only)
 server/              Hono API: app.ts routes, chatbot.ts, webhooks.ts, dispatch.ts, analytics.ts, openapi.ts
                      node.ts + store.ts (Node, JSON snapshot) · worker.ts + d1.ts (Cloudflare Workers + D1, production)
