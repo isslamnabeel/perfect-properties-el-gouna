@@ -11,3 +11,4 @@ CREATE TABLE IF NOT EXISTS analytics (
   at TEXT NOT NULL,
   v TEXT NOT NULL            -- JSON event (no IP address stored)
 );
+-- Rental agreements live in migrations/0002_contracts.sql (dedicated `contracts` table).

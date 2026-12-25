@@ -6,17 +6,22 @@
  * Secrets and settings (ADMIN_TOKEN, PARTNER_API_KEYS, ANTHROPIC_API_KEY …) come from
  * `wrangler secret put` / the dashboard and reach the app as process.env (nodejs_compat).
  */
+import { MemoryStore } from '../src/core/store';
+import { buildSampleProperties } from '../src/data/properties';
 import { createApp, syncAllIcal } from './app';
+import { D1ContractRepo, memoryContractRepo } from './contracts';
 import { D1Analytics, D1Store, D1WebhookRepo, type D1Database } from './d1';
 
 interface Env {
-  DB: D1Database;
+  DB?: D1Database;
   ASSETS: { fetch(req: Request): Promise<Response> };
 }
 interface Ctx { waitUntil(p: Promise<unknown>): void }
 
 let seeded = false;
+const memoryStore = new MemoryStore(buildSampleProperties());
 async function storeFor(env: Env) {
+  if (!env.DB) return memoryStore;
   const store = new D1Store(env.DB);
   if (!seeded) { await store.ensureSeeded(); seeded = true; }
   return store;
@@ -28,8 +33,9 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     const store = await storeFor(env);
     const app = createApp(store, {
-      webhookRepo: new D1WebhookRepo(env.DB),
-      analytics: new D1Analytics(env.DB),
+      webhookRepo: env.DB ? new D1WebhookRepo(env.DB) : undefined,
+      analytics: env.DB ? new D1Analytics(env.DB) : undefined,
+      contractRepo: env.DB ? new D1ContractRepo(env.DB) : memoryContractRepo(),
       defer: (p) => ctx.waitUntil(p.catch((e) => console.error('[background]', e))),
     });
     return app.fetch(req, env, ctx as never);
@@ -39,7 +45,12 @@ export default {
     ctx.waitUntil((async () => {
       const store = await storeFor(env);
       // Webhooks still fire for availability changes found by the sync.
-      createApp(store, { webhookRepo: new D1WebhookRepo(env.DB), analytics: new D1Analytics(env.DB), defer: (p) => ctx.waitUntil(p) });
+      createApp(store, {
+        webhookRepo: env.DB ? new D1WebhookRepo(env.DB) : undefined,
+        analytics: env.DB ? new D1Analytics(env.DB) : undefined,
+        contractRepo: env.DB ? new D1ContractRepo(env.DB) : memoryContractRepo(),
+        defer: (p) => ctx.waitUntil(p),
+      });
       const r = await syncAllIcal(store);
       console.log(`[cron] iCal synced ${r.length} homes`);
     })());
