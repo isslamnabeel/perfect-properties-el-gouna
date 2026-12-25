@@ -17,6 +17,7 @@ const SplitTrip = lazy(() => import('./pages/SplitTrip'));
 const ChatPage = lazy(() => import('./pages/ChatPage'));
 const ContractAdmin = lazy(() => import('./pages/ContractAdmin'));
 const ContractSign = lazy(() => import('./pages/ContractSign'));
+const ElGounaRules = lazy(() => import('./pages/ElGounaRules'));
 
 export function App() {
   const { path } = useLocation();
@@ -26,6 +27,12 @@ export function App() {
     if (path === '/contracts/admin' || path === '/contracts/admin/') navigate('/contract', { replace: true });
     else if (path.startsWith('/sign/')) navigate(`/contract/${path.slice('/sign/'.length)}`, { replace: true });
   }, [path]);
+
+  if (path === '/el-gouna-rules' || path === '/el-gouna-rules/') {
+    return (
+      <Suspense fallback={null}><ElGounaRules /></Suspense>
+    );
+  }
 
   // /chat is the standalone route for WhatsApp's in-app browser: brand bar + chat only.
   if (path === '/chat') {

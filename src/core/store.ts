@@ -4,7 +4,7 @@
  * database adapter (Postgres, D1, Firestore...) by implementing this interface.
  */
 import type { Booking, NotifyRequest, Property } from './types';
-import { DEFAULT_AUTO_REWARDS, type AutoRewardsConfig } from './promotions/autoRewards';
+import { activePromotions, DEFAULT_AUTO_REWARDS, type AutoRewardsConfig } from './promotions/autoRewards';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -83,8 +83,8 @@ export class MemoryStore implements Store {
   async listBookings() { return [...this.bookings.values()]; }
   async getBooking(ref: string) { return this.bookings.get(ref) ?? null; }
   async saveBooking(b: Booking) { this.bookings.set(b.ref, b); }
-  async getPromotions() { return this.promotions; }
-  async savePromotions(c: AutoRewardsConfig) { this.promotions = c; }
+  async getPromotions() { return activePromotions(this.promotions); }
+  async savePromotions(c: AutoRewardsConfig) { this.promotions = activePromotions(c); }
   async listNotify() { return [...this.notify.values()]; }
   async saveNotify(n: NotifyRequest) { this.notify.set(n.id, n); }
   async getChat(id: string) { return this.chats.get(id) ?? null; }

@@ -1,4 +1,4 @@
-import { FIRST_PARTY_EMAIL, type RenderedContract } from '../core/contracts';
+import { ANNEXES, EL_GOUNA_RULES_PATH, FIRST_PARTY_EMAIL, type RenderedContract } from '../core/contracts';
 
 export interface ContractDocProps {
   rendered: RenderedContract;
@@ -58,13 +58,28 @@ export function ContractDocument({ rendered, highlight, summary, propertyPreview
         <section key={cl.n} className="cdoc-cl">
           <h2>{toEasternNum(cl.n)}- {cl.title}</h2>
           {cl.paragraphs.map((p) => <p key={p}>{p}</p>)}
-          {cl.bullets && <ul>{cl.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
+          {cl.bullets && <ul>{cl.bullets.map((b) => <li key={b}>{b === ANNEXES[1] ? <a href={EL_GOUNA_RULES_PATH} target="_blank" rel="noopener">{b}</a> : b}</li>)}</ul>}
           {cl.closing?.map((p) => <p key={p}>{p}</p>)}
           {cl.subsections?.map((s) => (
             <div key={s.title} className="cdoc-sub">
               <p className="cdoc-h3">{s.title}</p>
               {s.paragraphs.map((p) => <p key={p}>{p}</p>)}
               {s.bullets && <ul>{s.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
+            </div>
+          ))}
+        </section>
+      ))}
+
+      {rendered.annexes.map((ax) => (
+        <section key={ax.title} className="cdoc-cl">
+          <h2>{ax.href ? <a href={ax.href} target="_blank" rel="noopener">{ax.title}</a> : ax.title}</h2>
+          {ax.paragraphs.map((p) => <p key={p}>{p}</p>)}
+          {ax.bullets && ax.bullets.length > 0 && <ul>{ax.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
+          {ax.subsections?.map((s) => (
+            <div key={s.title} className="cdoc-sub">
+              <p className="cdoc-h3">{s.title}</p>
+              {s.paragraphs.map((p) => <p key={p}>{p}</p>)}
+              {s.bullets && s.bullets.length > 0 && <ul>{s.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
             </div>
           ))}
         </section>

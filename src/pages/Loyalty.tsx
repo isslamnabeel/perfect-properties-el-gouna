@@ -17,7 +17,7 @@ export default function Loyalty() {
       <p className="lead">{t('loyalty_soon')}</p>
       <section className="pblock" aria-labelledby="nrT">
         <h2 id="nrT">{t('h_night_rewards')}</h2>
-        <p>{t('night_rewards_d', { n: NIGHT_REWARDS.nightsRequired, r: r.type === 'percent' ? r.value : 0 })}</p>
+        {r.type === 'percent' && r.value > 0 && <p>{t('night_rewards_d', { n: NIGHT_REWARDS.nightsRequired, r: r.value })}</p>}
         <form className="form" onSubmit={async (e) => { e.preventDefault(); setErr(''); try { setRes(await api.loyalty(email)); } catch (x) { setErr((x as Error).message); } }}>
           <label className="w"><span>{t('g_email')}</span><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <div className="w"><button className="btn" type="submit">{t('check_progress')}</button></div>

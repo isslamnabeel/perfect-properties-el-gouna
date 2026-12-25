@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FIRST_PARTY_EMAIL, ANNEXES, DEMO_CONTRACT_TOKEN, DEMO_MB35_TOKEN, applySignature, buildContract, publicContractView, renderContract,
+  FIRST_PARTY_EMAIL, ANNEXES, DEMO_CONTRACT_TOKEN, DEMO_MB35_TOKEN, EL_GOUNA_RULES_PATH, SHERIHAN_COMPANIONS, SHERIHAN_GUEST_NAME, applySignature, buildContract, publicContractView, renderContract,
 } from '../src/core/contracts';
 import { MemoryStore } from '../src/core/store';
 import { buildSampleProperties } from '../src/data/properties';
@@ -68,15 +68,29 @@ describe('rental agreement template', () => {
     expect(r.firstPartyEmail).toBe('Gouny@perfectproperties.net');
   });
 
-  it('lists the three annexes with matching names', () => {
+  it('lists the two remaining annexes with matching names', () => {
     const r = renderContract(sample());
-    expect(r.annexes).toEqual([...ANNEXES]);
+    expect(r.annexes.map((a) => a.title)).toEqual([...ANNEXES]);
     expect(r.clauses[9].bullets).toEqual([...ANNEXES]);
+    expect(r.annexes[1].href).toBe(EL_GOUNA_RULES_PATH);
     const text = JSON.stringify(r);
     expect(text).toContain('ملحق رقم (١): قائمة بأسماء المرافقين للطرف الثاني');
-    expect(text).toContain('ملحق رقم (٢): رسوم الوصول المبكر والمغادرة المتأخرة');
-    expect(text).toContain('ملحق رقم (٣): قواعد وسياسات مدينة الجونة');
-    expect(text).toContain('الملحق رقم (٢)');
+    expect(text).toContain('ملحق رقم (٢): قواعد وسياسات مدينة الجونة');
+    expect(text).not.toContain('رسوم الوصول المبكر والمغادرة المتأخرة');
+    expect(text).not.toContain('ملحق رقم (٣)');
+    expect(text).not.toContain('الملحق رقم (٣)');
+    expect(text).toContain('الموضحة بالملحق رقم (٢)');
+    expect(r.clauses[2].paragraphs.join('\n')).not.toContain('كما هو موضح بالملحق رقم (٢) بالعقد');
+  });
+
+  it('fills Annex 1 with Sherihan companions on existing contracts that have no stored list', () => {
+    const live = { ...sample(), guestPrefill: { name: SHERIHAN_GUEST_NAME, phone: '', email: '', nationalId: '28211078800603', address: 'القاهرة' } };
+    const r = renderContract(live);
+    expect(r.annexes[0].bullets).toEqual([...SHERIHAN_COMPANIONS]);
+    const other = renderContract(sample());
+    expect(other.annexes[0].bullets ?? []).toEqual([]);
+    const custom = renderContract({ ...live, companions: ['مرافق تجريبي'] });
+    expect(custom.annexes[0].bullets).toEqual(['مرافق تجريبي']);
   });
 
   it('fills property, nights, occupancy and money from the booking', () => {
@@ -192,6 +206,13 @@ describe('contract API', () => {
       address: '22 شارع الشهيد محمد قناية، قسم النزهة، القاهرة',
     });
     expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('شيريهان أحمد فؤاد دسوقي');
+    expect((pub as { rendered?: { annexes: { bullets?: string[]; href?: string }[] } }).rendered?.annexes[0].bullets).toEqual([
+      'حارس مسند محمود الدرة',
+      'نور حارس مسند محمود الدرة',
+      'زيد حارس مسند محمود الدرة',
+      'جميلة حارس مسند محمود الدرة',
+    ]);
+    expect((pub as { rendered?: { annexes: { href?: string }[] } }).rendered?.annexes[1].href).toBe('/el-gouna-rules');
     expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('28211078800603');
     expect((pub as { rendered?: { secondParty: string } }).rendered?.secondParty).toContain('________________');
   });

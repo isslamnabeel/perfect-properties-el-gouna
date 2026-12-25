@@ -202,7 +202,7 @@ export default function PropertyDetail({ id }: { id: string }) {
                 if (busy.has(day)) return { disabled: stage === 'in' || !checkIn || day <= checkIn, cls: 'busy' };
                 const dn = promo.get(day);
                 const rate = nightlyRate(p, day);
-                return dn ? { cls: 'deal', label: `−${dn.discountPct}%` } : { label: rate >= 10000 ? `${Math.round(rate / 1000)}k` : `${(rate / 1000).toFixed(1)}k` };
+                return dn && dn.discountPct > 0 ? { cls: 'deal', label: `−${dn.discountPct}%` } : { label: rate >= 10000 ? `${Math.round(rate / 1000)}k` : `${(rate / 1000).toFixed(1)}k` };
               }}
             />
           </div>

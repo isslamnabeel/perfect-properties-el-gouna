@@ -6,9 +6,9 @@
  */
 import { freeCancelUntil, isFree, mergeBlocked } from './availability';
 import { addDays, cairoToday, isISODate, nightsBetween, nightsOf } from './dates';
-import { nightRewardsCredit, nightRewardsStatus, NIGHT_REWARDS } from './loyalty';
+import { LOYALTY_DISCOUNTS_ENABLED, nightRewardsCredit, nightRewardsStatus, NIGHT_REWARDS } from './loyalty';
 import { quote } from './pricing';
-import { clampWindow, unbookedDates, unbookedOffers, type AutoRewardsConfig } from './promotions/autoRewards';
+import { activePromotions, clampWindow, unbookedDates, unbookedOffers, type AutoRewardsConfig } from './promotions/autoRewards';
 import { searchProperties } from './search';
 import type { Store } from './store';
 import type { AddOnService, Booking, GuestInfo, ISODate, NotifyChannel, NotifyRequest, Property, Quote, SearchState, SeasonalRate } from './types';
@@ -36,7 +36,7 @@ const emailOk = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 export function createService(store: Store, clock: () => ISODate = () => cairoToday()) {
   const withUnbooked = async (p: Property): Promise<Property> => {
-    const promo = await store.getPromotions();
+    const promo = activePromotions(await store.getPromotions());
     return {
       ...p,
       kind: p.kind ?? 'apartment',
@@ -89,9 +89,9 @@ export function createService(store: Store, clock: () => ISODate = () => cairoTo
     async quote(pid: string, checkIn: ISODate, checkOut: ISODate, guestEmail?: string): Promise<Quote & { freeCancelUntil: ISODate | null; available: boolean }> {
       checkStay(checkIn, checkOut);
       const p = await requireProperty(pid);
-      const promotions = await store.getPromotions();
+      const promotions = activePromotions(await store.getPromotions());
       let loyaltyCredit = 0;
-      if (guestEmail && emailOk(guestEmail)) {
+      if (LOYALTY_DISCOUNTS_ENABLED && guestEmail && emailOk(guestEmail)) {
         const h = await guestHistory(guestEmail);
         if (nightRewardsStatus(h.nights, h.rewardsUsed).eligible) {
           const pre = quote(p, checkIn, checkOut, { today: clock(), promotions });
@@ -203,13 +203,13 @@ export function createService(store: Store, clock: () => ISODate = () => cairoTo
 
     /* ---- promotions umbrella ---- */
     async promotions() {
-      const config = await store.getPromotions();
+      const config = activePromotions(await store.getPromotions());
       const props = await store.listProperties();
       return { config, today: clock(), windowEnd: addDays(clock(), clampWindow(config.windowDays)), offers: unbookedOffers(props, clock(), config) };
     },
 
     async setPromotions(c: AutoRewardsConfig) {
-      const next = { ...c, windowDays: clampWindow(c.windowDays) };
+      const next = activePromotions({ ...c, windowDays: clampWindow(c.windowDays) });
       await store.savePromotions(next);
       store.emit({ type: 'promotions.updated' });
       return next;
@@ -228,7 +228,7 @@ export function createService(store: Store, clock: () => ISODate = () => cairoTo
     async dueNotifications() {
       const props = await store.listProperties();
       const today = clock();
-      const promo = await store.getPromotions();
+      const promo = activePromotions(await store.getPromotions());
       return (await store.listNotify())
         .filter((n) => !n.notifiedAt)
         .map((n) => ({

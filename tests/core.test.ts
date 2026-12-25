@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../src/core/dates';
 import { quote } from '../src/core/pricing';
-import { DEFAULT_AUTO_REWARDS, gaps, promotedNights, unbookedDates, unbookedOffers, WINDOW_MAX_DAYS } from '../src/core/promotions/autoRewards';
+import { AUTOMATIC_DISCOUNTS_ENABLED, DEFAULT_AUTO_REWARDS, gaps, promotedNights, unbookedDates, unbookedOffers, WINDOW_MAX_DAYS, type AutoRewardsConfig } from '../src/core/promotions/autoRewards';
+import { D1Store, type D1Database, type D1PreparedStatement } from '../server/d1';
 import { nightRewardsStatus } from '../src/core/loyalty';
 import { buildParties, defaultRooms, splitTrip, suggestAssignment } from '../src/core/splitTrip';
 import { createService } from '../src/core/service';
@@ -27,29 +28,45 @@ describe('Auto Rewards', () => {
       { start: '2026-12-25', end: '2026-12-26', nights: 1 },
     ]);
   });
-  it('gives 30% Last-Minute only to free nights in the next 7 days', () => {
+  it('keeps automatic discounts off, even if an old Last-Minute 30% rule is passed in', () => {
+    expect(AUTOMATIC_DISCOUNTS_ENABLED).toBe(false);
+    expect(DEFAULT_AUTO_REWARDS.rules).toEqual([]);
+    const oldLastMinute: AutoRewardsConfig = {
+      windowDays: 28,
+      rules: [{ id: 'last-minute', label: 'Last-Minute', enabled: true, withinDays: 7, minGapNights: 1, maxGapNights: 42, discountPct: 30, priority: 10 }],
+    };
     const blocked = [addDays(TODAY, 3), addDays(TODAY, 4)];
-    const promo = promotedNights({ blockedDates: blocked }, TODAY);
-    expect(promo.get(TODAY)?.discountPct).toBe(30);
-    expect(promo.has(addDays(TODAY, 3))).toBe(false);
-    expect(promo.get(addDays(TODAY, 6))?.discountPct).toBe(30);
-    expect(promo.has(addDays(TODAY, 7))).toBe(false);
+    expect(promotedNights({ blockedDates: blocked }, TODAY).size).toBe(0);
+    expect(promotedNights({ blockedDates: blocked }, TODAY, oldLastMinute).size).toBe(0);
   });
-  it('lists offers as runs of promoted nights', () => {
-    const offers = unbookedOffers(props(), TODAY);
-    expect(offers.length).toBeGreaterThan(0);
-    offers.forEach((o) => expect(o.nights).toBeLessThanOrEqual(7));
+  it('lists no automatic discount offers', () => {
+    expect(unbookedOffers(props(), TODAY)).toEqual([]);
+    expect(unbookedOffers(props(), TODAY, {
+      windowDays: 28,
+      rules: [{ id: 'last-minute', label: 'Last-Minute', enabled: true, withinDays: 7, minGapNights: 1, maxGapNights: 42, discountPct: 30, priority: 10 }],
+    })).toEqual([]);
   });
 });
 
 describe('pricing', () => {
-  it('adds cleaning and a 5% service fee to discounted nights', () => {
+  it('adds cleaning and a 5% service fee to the full regular nights', () => {
     const p = props().find((x) => x.id === 'p3')!;
     const q = quote(p, '2027-01-10', '2027-01-12', { today: TODAY, promotions: DEFAULT_AUTO_REWARDS });
     expect(q.base).toBe(29000);
     expect(q.discount).toBe(0);
+    expect(q.loyaltyCredit).toBe(0);
     expect(q.service).toBe(1450);
     expect(q.total).toBe(29000 + 900 + 1450);
+  });
+  it('charges the full regular price on last-minute nights', () => {
+    const p = props().find((x) => x.id === 'mb1-2-102')!;
+    const q = quote(p, TODAY, addDays(TODAY, 2), {
+      today: TODAY,
+      promotions: { windowDays: 28, rules: [{ id: 'last-minute', label: 'Last-Minute', enabled: true, withinDays: 7, minGapNights: 1, maxGapNights: 42, discountPct: 30, priority: 10 }] },
+    });
+    expect(q.discount).toBe(0);
+    expect(q.lines.every((l) => l.discountPct === 0 && l.price === l.rate)).toBe(true);
+    expect(q.total).toBe(q.base + q.cleaning + q.service);
   });
   it('uses seasonal rates', () => {
     const p = props().find((x) => x.id === 'p3')!;
@@ -78,6 +95,76 @@ describe('service (single source of truth)', () => {
   it('tracks Night Rewards', () => {
     expect(nightRewardsStatus(7, 0).eligible).toBe(true);
     expect(nightRewardsStatus(5, 0).nightsToNext).toBe(2);
+  });
+  it('returns no promotion offers and full quotes even if the store still has the old Last-Minute rule', async () => {
+    const store = new MemoryStore(props());
+    await store.savePromotions({
+      windowDays: 28,
+      rules: [{ id: 'last-minute', label: 'Last-Minute', enabled: true, withinDays: 7, minGapNights: 1, maxGapNights: 42, discountPct: 30, priority: 10 }],
+    });
+    const svc = createService(store, () => TODAY);
+    const promo = await svc.promotions();
+    expect(promo.config.rules).toEqual([]);
+    expect(promo.offers).toEqual([]);
+    const q = await svc.quote('mb1-2-102', TODAY, addDays(TODAY, 2));
+    expect(q.discount).toBe(0);
+    expect(q.loyaltyCredit).toBe(0);
+    expect(q.lines.every((l) => l.discountPct === 0 && l.price === l.rate)).toBe(true);
+  });
+});
+
+function memoryD1(seed: Record<string, unknown> = {}): D1Database {
+  const rows = new Map<string, string>(Object.entries(seed).map(([k, v]) => [k, JSON.stringify(v)]));
+  const key = (ns: unknown, id: unknown) => `${ns}:${id}`;
+  return {
+    prepare(sql: string) {
+      let binds: unknown[] = [];
+      const stmt: D1PreparedStatement = {
+        bind(...values: unknown[]) { binds = values; return stmt; },
+        async first<T>() {
+          if (sql.includes('SELECT v FROM records')) {
+            const v = rows.get(key(binds[0], binds[1]));
+            return (v ? { v } : null) as T | null;
+          }
+          return null;
+        },
+        async all<T>() {
+          if (sql.includes('FROM records WHERE ns')) {
+            const ns = String(binds[0]);
+            return { results: [...rows.entries()].filter(([k]) => k.startsWith(`${ns}:`)).map(([, v]) => ({ v })) as T[] };
+          }
+          return { results: [] as T[] };
+        },
+        async run() {
+          if (sql.includes('INSERT INTO records')) rows.set(key(binds[0], binds[1]), String(binds[2]));
+          return { meta: { changes: 1 } };
+        },
+      };
+      return stmt;
+    },
+    async batch(statements: D1PreparedStatement[]) {
+      for (const s of statements) await s.run();
+      return [];
+    },
+  };
+}
+
+describe('D1 promotions boot', () => {
+  it('rewrites a seeded Last-Minute 30% row so promotions return no offers', async () => {
+    const db = memoryD1({
+      'config:promotions': {
+        windowDays: 28,
+        rules: [{ id: 'last-minute', label: 'Last-Minute', enabled: true, withinDays: 7, minGapNights: 1, maxGapNights: 42, discountPct: 30, priority: 10 }],
+      },
+      'property:p1': props().find((p) => p.id === 'p1'),
+    });
+    const store = new D1Store(db);
+    await store.ensureSeeded();
+    const saved = await store.getPromotions();
+    expect(saved.rules).toEqual([]);
+    const promo = await createService(store, () => TODAY).promotions();
+    expect(promo.offers).toEqual([]);
+    expect(promo.config.rules).toEqual([]);
   });
 });
 
