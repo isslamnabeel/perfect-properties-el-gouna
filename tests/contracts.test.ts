@@ -33,6 +33,17 @@ describe('rental agreement template', () => {
     expect(r.clauses.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(r.clauses[3].title).toBe('التأمين');
     expect(r.clauses[4].title).toBe('رسوم الإيجار وشروط الدفع');
+    const pay = r.clauses[4].bullets?.join('\n') ?? '';
+    expect(pay).toContain('Commercial International Bank (CIB)');
+    expect(pay).toContain('Perfect Properties Co.');
+    expect(pay).toContain('100027300019');
+    expect(pay).toContain('EGP (جنيه مصري)');
+    expect(pay).toContain('4 Airport Road, Banks Complex, El Kawther, Hurghada');
+    expect(pay).toContain('CIBEEGCX019');
+    expect(pay).toContain('EG520010001900000100027300019');
+    expect(pay).toContain('\u2066100027300019\u2069');
+    expect(pay).toContain('\u2066CIBEEGCX019\u2069');
+    expect(pay).toContain('\u2066EG520010001900000100027300019\u2069');
     expect(r.clauses.some((c) => c.n === 4)).toBe(true);
   });
 
@@ -193,7 +204,7 @@ describe('contract API', () => {
       status: string; propertyLabel: string; propertyAddress: string; checkIn: string; checkOut: string; nights: number;
       adults: number; children: number; rentAmount: number; depositAmount: number; currency: string;
       guestPrefill: { name: string; phone: string; nationalId?: string; address?: string };
-      rendered: { secondParty: string; firstPartyEmail: string };
+      rendered: { secondParty: string; firstPartyEmail: string; clauses: { n: number; bullets?: string[] }[] };
       signature: null;
     };
     expect(pub.status).toBe('pending');
@@ -214,6 +225,28 @@ describe('contract API', () => {
     expect(pub.signature).toBeNull();
     expect(pub.rendered.firstPartyEmail).toBe(FIRST_PARTY_EMAIL);
     expect(pub.rendered.secondParty).toContain('شيريهان أحمد فؤاد دسوقي');
+    expect(pub.rendered.clauses.find((c) => c.n === 5)?.bullets?.join('\n')).toContain('EG520010001900000100027300019');
+    expect((pub as { propertyImageUrl?: string }).propertyImageUrl).toBe('/assets/mb35-0-104-hero.jpg');
+    expect((pub as { propertyPageUrl?: string }).propertyPageUrl).toBe('https://perfectproperties.net/stay/g31803580');
+  });
+
+  it('attaches the MB35 hero photo when admin creates an mb35-0-104 contract', async () => {
+    const a = app();
+    const login = await a.request('/api/admin/contracts/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passcode: 'perfect-dev' }) });
+    const { token } = await login.json() as { token: string };
+    const created = await a.request('/api/admin/contracts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        preset: 'mb35-0-104', checkIn: '2027-01-06', checkOut: '2027-01-09', adults: 2, children: 3,
+        rentAmount: 21000, currency: 'EGP', paymentDueDate: '2026-12-25', depositAmount: 10000,
+      }),
+    });
+    expect(created.status).toBe(201);
+    const row = await created.json() as { propertyLabel: string; propertyImageUrl: string; propertyPageUrl: string; signPath: string };
+    expect(row.propertyLabel).toBe('MB35-0-104 — المارينا الجديدة، الجونة');
+    expect(row.propertyImageUrl).toBe('/assets/mb35-0-104-hero.jpg');
+    expect(row.propertyPageUrl).toBe('https://perfectproperties.net/stay/g31803580');
   });
 
   it('fills national ID and address from guest prefill on older rows that omit those fields', () => {

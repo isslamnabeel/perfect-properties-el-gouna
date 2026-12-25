@@ -191,6 +191,7 @@ export default function ContractAdmin() {
           <label className="w">الوحدة
             <select value={form.preset} onChange={(e) => setForm({ ...form, preset: e.target.value as PropertyPresetId })}>
               <option value="mb1-2-102">بنتهاوس {PROPERTY_PRESETS['mb1-2-102'].label}</option>
+              <option value="mb35-0-104">{PROPERTY_PRESETS['mb35-0-104'].label}</option>
               <option value="g65">{PROPERTY_PRESETS.g65.label}</option>
               <option value="custom">وحدة / عنوان مخصص</option>
             </select>
@@ -268,7 +269,7 @@ export default function ContractAdmin() {
                       rendered={c.rendered}
                       signatureDataUrl={c.signature?.signatureDataUrl}
                       firstPartySignatureDataUrl={c.firstPartySignatureDataUrl ?? savedSig}
-                      propertyPreview={c.propertyImageUrl && c.propertyPageUrl ? { imageUrl: c.propertyImageUrl, pageUrl: c.propertyPageUrl, name: c.propertyLabel, location: 'أبوتيج مارينا، الجونة' } : null}
+                      propertyPreview={c.propertyImageUrl && c.propertyPageUrl ? { imageUrl: c.propertyImageUrl, pageUrl: c.propertyPageUrl, name: c.propertyLabel, location: c.propertyLabel.includes('MB35-0-104') ? 'المارينا الجديدة، الجونة' : 'أبوتيج مارينا، الجونة' } : null}
                       audit={c.audit}
                       summary={[
                         { label: 'الوحدة', value: c.propertyLabel },

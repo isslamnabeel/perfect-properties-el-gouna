@@ -60,7 +60,7 @@ export default function ContractSign({ token }: { token: string }) {
   }, [token]);
 
   const propertyPreview = data?.propertyImageUrl && data.propertyPageUrl
-    ? { imageUrl: data.propertyImageUrl, pageUrl: data.propertyPageUrl, name: data.propertyLabel, location: 'أبوتيج مارينا، الجونة' }
+    ? { imageUrl: data.propertyImageUrl, pageUrl: data.propertyPageUrl, name: data.propertyLabel, location: data.propertyLabel.includes('MB35-0-104') ? 'المارينا الجديدة، الجونة' : 'أبوتيج مارينا، الجونة' }
     : null;
 
   const highlight = data ? [

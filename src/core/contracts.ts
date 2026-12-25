@@ -7,18 +7,53 @@ import { cairoToday, isISODate, nightsBetween } from './dates';
 import type { ISODate } from './types';
 
 export const FIRST_PARTY_EMAIL = 'Gouny@perfectproperties.net';
+
+/** Official company account shown on every rental agreement, including the signed PDF. */
+export const COMPANY_BANK = {
+  bankName: 'Commercial International Bank (CIB)',
+  beneficiary: 'Perfect Properties Co.',
+  accountNumber: '100027300019',
+  currency: 'EGP (جنيه مصري)',
+  bankAddress: '4 Airport Road, Banks Complex, El Kawther, Hurghada',
+  swift: 'CIBEEGCX019',
+  iban: 'EG520010001900000100027300019',
+} as const;
+
+/** Keep Latin account numbers and codes in left-to-right order inside Arabic clauses. */
+export function ltrIsolate(value: string) {
+  return `\u2066${value}\u2069`;
+}
+
+export const COMPANY_BANK_BULLETS = [
+  `اسم البنك: ${ltrIsolate(COMPANY_BANK.bankName)}`,
+  `اسم المستفيد: ${ltrIsolate(COMPANY_BANK.beneficiary)}`,
+  `رقم الحساب: ${ltrIsolate(COMPANY_BANK.accountNumber)}`,
+  `العملة: ${COMPANY_BANK.currency}`,
+  `عنوان البنك: ${ltrIsolate(COMPANY_BANK.bankAddress)}`,
+  `رمز السويفت (SWIFT): ${ltrIsolate(COMPANY_BANK.swift)}`,
+  `رقم الـ IBAN: ${ltrIsolate(COMPANY_BANK.iban)}`,
+] as const;
 export const CONTRACT_CURRENCIES = ['EGP', 'EUR', 'USD'] as const;
 export type ContractCurrency = (typeof CONTRACT_CURRENCIES)[number];
 export type ContractStatus = 'pending' | 'signed';
-export type PropertyPresetId = 'mb1-2-102' | 'g65' | 'custom';
+export type PropertyPresetId = 'mb1-2-102' | 'mb35-0-104' | 'g65' | 'custom';
 
-export const PROPERTY_PRESETS: Record<Exclude<PropertyPresetId, 'custom'>, { id: PropertyPresetId; label: string; address: string; imageUrl?: string; pageUrl?: string }> = {
+export const PROPERTY_PRESETS: Record<Exclude<PropertyPresetId, 'custom'>, { id: PropertyPresetId; label: string; address: string; imageUrl?: string; pageUrl?: string; location?: string }> = {
   'mb1-2-102': {
     id: 'mb1-2-102',
     label: 'MB1-2-102 — أبوتيج مارينا، الجونة',
     address: 'MB1-2-102، أبوتيج مارينا، الجونة، محافظة البحر الأحمر',
     imageUrl: '/img/mb1-2-102.jpg',
     pageUrl: 'https://perfectproperties.net/stay/mb1-2-102',
+    location: 'أبوتيج مارينا، الجونة',
+  },
+  'mb35-0-104': {
+    id: 'mb35-0-104',
+    label: 'MB35-0-104 — المارينا الجديدة، الجونة',
+    address: 'شقة رقم MB35-0-104، المارينا الجديدة، الجونة، محافظة البحر الأحمر، جمهورية مصر العربية',
+    imageUrl: '/assets/mb35-0-104-hero.jpg',
+    pageUrl: 'https://perfectproperties.net/stay/g31803580',
+    location: 'المارينا الجديدة، الجونة',
   },
   g65: {
     id: 'g65',
@@ -249,7 +284,7 @@ function newId(prefix: string) {
 
 export function resolveProperty(input: CreateContractInput): { preset: PropertyPresetId; label: string; address: string } {
   const preset = input.preset ?? 'custom';
-  if (preset === 'mb1-2-102' || preset === 'g65') {
+  if (preset === 'mb1-2-102' || preset === 'mb35-0-104' || preset === 'g65') {
     const p = PROPERTY_PRESETS[preset];
     return { preset, label: p.label, address: input.propertyAddress?.trim() || p.address };
   }
@@ -310,9 +345,8 @@ export function buildDemoContract(now: Date = new Date()): RentalContract {
 
 export function buildDemoMb35Contract(now: Date = new Date()): RentalContract {
   const created = buildContract({
-    preset: 'custom',
-    propertyLabel: 'MB35-0-104 — المارينا الجديدة، الجونة',
-    propertyAddress: 'شقة رقم MB35-0-104، المارينا الجديدة، الجونة، محافظة البحر الأحمر، جمهورية مصر العربية',
+    preset: 'mb35-0-104',
+    propertyAddress: PROPERTY_PRESETS['mb35-0-104'].address,
     agreementDate: '2026-12-25',
     checkIn: '2027-01-06',
     checkOut: '2027-01-09',
@@ -338,7 +372,10 @@ function demoNeedsRefresh(existing: RentalContract, seed: RentalContract) {
     || existing.checkIn !== seed.checkIn
     || existing.checkOut !== seed.checkOut
     || existing.propertyLabel !== seed.propertyLabel
-    || existing.propertyAddress !== seed.propertyAddress;
+    || existing.propertyAddress !== seed.propertyAddress
+    || existing.preset !== seed.preset
+    || existing.propertyImageUrl !== seed.propertyImageUrl
+    || existing.propertyPageUrl !== seed.propertyPageUrl;
 }
 
 async function ensureOneDemo(repo: ContractRepo, seed: RentalContract, reset: boolean) {
@@ -396,8 +433,8 @@ export function buildContract(input: CreateContractInput, now: Date = new Date()
     currency,
     paymentDueDate: input.paymentDueDate,
     depositAmount,
-    propertyImageUrl: (input.propertyImageUrl ?? (property.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].imageUrl : '') ?? '').trim() || null,
-    propertyPageUrl: (input.propertyPageUrl ?? (property.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].pageUrl : '') ?? '').trim() || null,
+    propertyImageUrl: (input.propertyImageUrl ?? (property.preset !== 'custom' ? PROPERTY_PRESETS[property.preset].imageUrl : '') ?? '').trim() || null,
+    propertyPageUrl: (input.propertyPageUrl ?? (property.preset !== 'custom' ? PROPERTY_PRESETS[property.preset].pageUrl : '') ?? '').trim() || null,
     guestPrefill: normalizeGuestPrefill({
       name: (input.guestName ?? '').trim(),
       phone: (input.guestPhone ?? '').trim(),
@@ -551,7 +588,9 @@ export function renderContract(c: RentalContract): RenderedContract {
           `رسوم الإيجار بالكامل: ${rent}، مستحقة بتاريخ ${formatArabicDate(c.paymentDueDate)}.`,
           `التأمين: ${deposit}، مستحق يوم الوصول.`,
           'يجب على الطرف الثاني دفع الدفعات في الوقت المحدد وإلا سيتم إلغاء الإيجار دون إشعار مسبق، ولا يحق له استرداد ما تم دفعه مسبقاً لما ترتب عليه من خسارة للطرف الأول.',
+          'يتم السداد على الحساب البنكي الرسمي للطرف الأول:',
         ],
+        bullets: [...COMPANY_BANK_BULLETS],
       },
       {
         n: 6, title: 'سياسة إلغاء الحجز من الطرف الثاني',
@@ -645,8 +684,8 @@ export function publicContractView(c: RentalContract, firstPartySignatureDataUrl
     currency: c.currency,
     paymentDueDate: c.paymentDueDate,
     depositAmount: c.depositAmount,
-    propertyImageUrl: c.propertyImageUrl || (c.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].imageUrl ?? null : null),
-    propertyPageUrl: c.propertyPageUrl || (c.preset === 'mb1-2-102' ? PROPERTY_PRESETS['mb1-2-102'].pageUrl ?? null : null),
+    propertyImageUrl: c.propertyImageUrl || (c.preset !== 'custom' ? PROPERTY_PRESETS[c.preset].imageUrl ?? null : null),
+    propertyPageUrl: c.propertyPageUrl || (c.preset !== 'custom' ? PROPERTY_PRESETS[c.preset].pageUrl ?? null : null),
     guestPrefill: normalizeGuestPrefill(c.guestPrefill),
     rendered,
     signature: c.signature
