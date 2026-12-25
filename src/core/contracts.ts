@@ -16,7 +16,7 @@ export const PROPERTY_PRESETS: Record<Exclude<PropertyPresetId, 'custom'>, { id:
   'mb1-2-102': {
     id: 'mb1-2-102',
     label: 'MB1-2-102 — أبوتيج مارينا، الجونة',
-    address: 'بنتهاوس MB1-2-102، أبوتيج مارينا، الجونة، الغردقة، محافظة البحر الأحمر، جمهورية مصر العربية.',
+    address: 'MB1-2-102، أبوتيج مارينا، الجونة، محافظة البحر الأحمر',
   },
   g65: {
     id: 'g65',
@@ -230,6 +230,37 @@ export function resolveProperty(input: CreateContractInput): { preset: PropertyP
   const address = (input.propertyAddress ?? '').trim();
   if (!label || !address) throw new ContractError('invalid', 'Custom unit needs a name and address');
   return { preset: 'custom', label, address };
+}
+
+/** Fixed sample signing token so Islam can open a ready penthouse contract on his phone. */
+export const DEMO_CONTRACT_TOKEN = 'demo-mb1-2-102';
+export const DEMO_CONTRACT_ID = 'CTR-DEMO-MB1-2-102';
+export const CONTRACT_HUB_PATH = '/contract';
+export const DEMO_SIGN_PATH = `/contract/${DEMO_CONTRACT_TOKEN}`;
+
+export function buildDemoContract(now: Date = new Date()): RentalContract {
+  const created = buildContract({
+    preset: 'mb1-2-102',
+    propertyAddress: PROPERTY_PRESETS['mb1-2-102'].address,
+    agreementDate: '2026-12-25',
+    checkIn: '2027-01-03',
+    checkOut: '2027-01-06',
+    adults: 2,
+    children: 3,
+    petsAllowed: false,
+    rentAmount: 21000,
+    currency: 'EGP',
+    paymentDueDate: '2026-12-25',
+    depositAmount: 10000,
+  }, now);
+  return { ...created, id: DEMO_CONTRACT_ID, token: DEMO_CONTRACT_TOKEN, status: 'pending', signature: null };
+}
+
+/** Insert the unsigned sample, or reset it so the demo link can be signed again. */
+export async function ensureDemoContract(repo: ContractRepo, opts: { reset?: boolean } = {}) {
+  const existing = await repo.getByToken(DEMO_CONTRACT_TOKEN);
+  if (!existing || opts.reset) await repo.save(buildDemoContract());
+  return (await repo.getByToken(DEMO_CONTRACT_TOKEN))!;
 }
 
 export function buildContract(input: CreateContractInput, now: Date = new Date()): RentalContract {
@@ -537,7 +568,7 @@ export function adminContractView(c: RentalContract) {
     id: c.id,
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
-    signPath: `/sign/${c.token}`,
+    signPath: `/contract/${c.token}`,
     idPhotoDataUrl: c.signature?.idPhotoDataUrl ?? null,
     audit: c.signature
       ? { signedAt: c.signature.signedAt, signedAtCairo: c.signature.signedAtCairo, ip: c.signature.ip, userAgent: c.signature.userAgent }
@@ -546,7 +577,7 @@ export function adminContractView(c: RentalContract) {
 }
 
 export function signUrl(origin: string, token: string) {
-  return `${origin.replace(/\/$/, '')}/sign/${token}`;
+  return `${origin.replace(/\/$/, '')}/contract/${token}`;
 }
 
 export function whatsappShareUrl(url: string, phone?: string) {

@@ -9,8 +9,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { createService, ServiceError } from '../src/core/service';
 import type { Store } from '../src/core/store';
 import {
-  adminContractView, applySignature, buildContract, ContractError, MemoryContractRepo,
-  publicContractView, type ContractRepo, type CreateContractInput, type SignContractInput,
+  adminContractView, applySignature, buildContract, ContractError, DEMO_SIGN_PATH, ensureDemoContract,
+  MemoryContractRepo, publicContractView, type ContractRepo, type CreateContractInput, type SignContractInput,
 } from '../src/core/contracts';
 import type { AreaFilter, FeatureKey } from '../src/core/types';
 import { AREAS } from '../src/data/areas';
@@ -83,6 +83,8 @@ export function createApp(store: Store, opts: AppOptions = {}) {
   const providers = loadProviders();
   const transports = defaultTransports();
   const contracts = opts.contractRepo ?? new MemoryContractRepo();
+  let demoReady: Promise<unknown> | null = null;
+  const readyContracts = () => (demoReady ??= ensureDemoContract(contracts));
   const app = new Hono();
 
   const origins = (process.env.CORS_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
@@ -245,10 +247,14 @@ export function createApp(store: Store, opts: AppOptions = {}) {
   app.get('/api/admin/analytics', async (c) => adminOnly(c) ?? c.json(await analytics.summary()));
 
   /* ---- Arabic short-term rental agreements (e-sign) ---- */
-  app.get('/api/admin/contracts/meta', (c) => c.json({
-    configured: !!contractAdminSecret(),
-    devFallback: !process.env.ADMIN_TOKEN && process.env.STORE !== 'd1',
-  }));
+  app.get('/api/admin/contracts/meta', async (c) => {
+    await readyContracts();
+    return c.json({
+      configured: !!contractAdminSecret(),
+      devFallback: !process.env.ADMIN_TOKEN && process.env.STORE !== 'd1',
+      demoSignPath: DEMO_SIGN_PATH,
+    });
+  });
   app.post('/api/admin/contracts/login', async (c) => {
     const secret = contractAdminSecret();
     if (!secret) return c.json({ error: 'Admin is not configured. Set ADMIN_TOKEN.', code: 'unauthorized' }, 401);
@@ -256,7 +262,18 @@ export function createApp(store: Store, opts: AppOptions = {}) {
     if (!b.passcode || !same(secret, b.passcode)) return c.json({ error: 'Wrong passcode', code: 'unauthorized' }, 401);
     return c.json({ ok: true, token: secret });
   });
-  app.get('/api/admin/contracts', async (c) => contractAdminOnly(c) ?? c.json({ data: (await contracts.list()).map(adminContractView) }));
+  app.get('/api/admin/contracts', async (c) => {
+    const denied = contractAdminOnly(c);
+    if (denied) return denied;
+    await readyContracts();
+    return c.json({ data: (await contracts.list()).map(adminContractView) });
+  });
+  app.post('/api/admin/contracts/demo/reset', async (c) => {
+    const denied = contractAdminOnly(c);
+    if (denied) return denied;
+    const demo = await ensureDemoContract(contracts, { reset: true });
+    return c.json(adminContractView(demo));
+  });
   app.post('/api/admin/contracts', async (c) => {
     const denied = contractAdminOnly(c);
     if (denied) return denied;
@@ -272,11 +289,13 @@ export function createApp(store: Store, opts: AppOptions = {}) {
     return c.json(adminContractView(row));
   });
   app.get('/api/contracts/sign/:token', async (c) => {
+    await readyContracts();
     const row = await contracts.getByToken(c.req.param('token'));
     if (!row) throw new ContractError('not_found', 'Contract not found');
     return c.json(publicContractView(row));
   });
   app.post('/api/contracts/sign/:token', async (c) => {
+    await readyContracts();
     const row = await contracts.getByToken(c.req.param('token'));
     if (!row) throw new ContractError('not_found', 'Contract not found');
     const signed = applySignature(row, await body<SignContractInput>(c), { ip: clientIp(c), userAgent: c.req.header('user-agent') ?? null });

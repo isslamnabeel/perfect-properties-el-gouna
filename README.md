@@ -70,7 +70,7 @@ See `.env.example`. Nothing secret is committed. Without keys every integration 
 | Variable | Without it |
 |---|---|
 | `ANTHROPIC_API_KEY`, `CHAT_MODEL` (default `claude-opus-5-5`) | Chat answers from the offline helper (search, free dates, prices) |
-| `ADMIN_TOKEN` | Admin endpoints are closed. Local `npm run dev` still opens `/contracts/admin` with the passcode `perfect-dev` |
+| `ADMIN_TOKEN` | Admin endpoints are closed. Local `npm run dev` still opens `/contract` with the passcode `perfect-dev` |
 | `PARTNER_API_KEYS` | Partner/channel-manager writes are closed |
 | `PROVIDERS_JSON`, `RESEND_API_KEY`, `MAIL_FROM`, `TWILIO_*` | Provider dispatch and Notify Me messages are logged (dry run), not sent |
 | `VITE_WA_NUMBER` | WhatsApp buttons open WhatsApp without a number |
@@ -100,7 +100,7 @@ OpenAPI: `GET /api/v1/openapi.json`. Typed client for partners and the Expo app:
 
 ## Arabic rental agreements (e-sign)
 
-Islam creates a contract at `/contracts/admin` and shares `/sign/<token>` on WhatsApp. The guest reads the May 2026 Arabic master (with the approved cancellation, numbering, email and annex fixes), uploads an ID photo, and signs on the phone. Signed PDFs download from the confirmation screen and from the admin list.
+Islam's contracts folder is `/contract`. He creates a contract there and shares `/contract/<token>` on WhatsApp. `/contracts/admin` and `/sign/<token>` still redirect to the new paths. A ready unsigned sample is always at `/contract/demo-mb1-2-102` (penthouse MB1-2-102, 3–6 Jan 2027). Local admin passcode: `perfect-dev`. The guest reads the May 2026 Arabic master (with the approved cancellation, numbering, email and annex fixes), uploads an ID photo, and signs on the phone. Signed PDFs download from the confirmation screen and from the admin list.
 
 D1: table `contracts` in `migrations/0002_contracts.sql`. The Worker also creates the table on first request. If the D1 binding is missing, contracts stay in memory so local preview still works. Apply remotely with `npm run cf:db:migrate` after deploy. Set `ADMIN_TOKEN` before production; never rely on the `perfect-dev` fallback on the live site.
 

@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { cairoToday, nightsBetween } from '../core/dates';
+import { nightsBetween } from '../core/dates';
 import {
-  CONTRACT_CURRENCIES, PROPERTY_PRESETS, formatArabicDate, formatMoney, toEastern, whatsappShareUrl,
+  CONTRACT_CURRENCIES, DEMO_SIGN_PATH, PROPERTY_PRESETS, formatArabicDate, formatMoney, toEastern, whatsappShareUrl,
   type ContractCurrency, type PropertyPresetId,
 } from '../core/contracts';
 import { ContractDocument } from '../components/ContractDocument';
 import { downloadContractPdf } from '../services/contractPdf';
+import { contractLogin, contractMeta, createContract, listContracts, resetDemoContract } from '../services/contractClient';
 
 const TOKEN_KEY = 'pp-contract-admin';
-const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
 
 type AdminContract = {
   id: string;
@@ -29,39 +29,28 @@ type AdminContract = {
   audit: { signedAtCairo: string; ip: string | null; userAgent: string | null } | null;
 };
 
-async function api<T>(path: string, token: string | null, init?: RequestInit): Promise<T> {
-  const res = await fetch(BASE + path, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.headers ?? {}) },
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
-  return body as T;
-}
-
 export default function ContractAdmin() {
   const [token, setToken] = useState<string | null>(() => { try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; } });
   const [passcode, setPasscode] = useState('');
-  const [meta, setMeta] = useState<{ configured: boolean; devFallback: boolean } | null>(null);
+  const [meta, setMeta] = useState<{ configured: boolean; devFallback: boolean; demoSignPath?: string } | null>(null);
   const [err, setErr] = useState('');
   const [list, setList] = useState<AdminContract[]>([]);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<AdminContract | null>(null);
-  const today = cairoToday();
   const [form, setForm] = useState({
-    preset: 'g65' as PropertyPresetId,
+    preset: 'mb1-2-102' as PropertyPresetId,
     propertyLabel: '',
     propertyAddress: '',
-    agreementDate: today,
-    checkIn: today,
-    checkOut: '',
+    agreementDate: '2026-12-25',
+    checkIn: '2027-01-03',
+    checkOut: '2027-01-06',
     adults: 2,
-    children: 0,
+    children: 3,
     petsAllowed: false,
-    rentAmount: 60000,
+    rentAmount: 21000,
     currency: 'EGP' as ContractCurrency,
-    paymentDueDate: today,
-    depositAmount: 15000,
+    paymentDueDate: '2026-12-25',
+    depositAmount: 10000,
     guestName: '',
     guestPhone: '',
     guestEmail: '',
@@ -73,13 +62,13 @@ export default function ContractAdmin() {
   useEffect(() => {
     document.documentElement.lang = 'ar';
     document.documentElement.dir = 'rtl';
-    fetch(BASE + '/api/admin/contracts/meta').then((r) => r.json()).then(setMeta).catch(() => setMeta({ configured: false, devFallback: false }));
+    contractMeta().then(setMeta).catch(() => setMeta({ configured: false, devFallback: false }));
   }, []);
 
   const refresh = async (t = token) => {
     if (!t) return;
-    const r = await api<{ data: AdminContract[] }>('/api/admin/contracts', t);
-    setList(r.data);
+    const r = await listContracts(t);
+    setList(r.data as AdminContract[]);
   };
 
   useEffect(() => { if (token) refresh(token).catch((e) => { setErr(e.message); setToken(null); }); }, [token]);
@@ -88,7 +77,7 @@ export default function ContractAdmin() {
     e.preventDefault();
     setErr('');
     try {
-      const r = await api<{ token: string }>('/api/admin/contracts/login', null, { method: 'POST', body: JSON.stringify({ passcode }) });
+      const r = await contractLogin(passcode);
       try { sessionStorage.setItem(TOKEN_KEY, r.token); } catch { /* private mode */ }
       setToken(r.token);
     } catch (ex) { setErr((ex as Error).message); }
@@ -99,7 +88,7 @@ export default function ContractAdmin() {
     if (!token) return;
     setBusy(true); setErr('');
     try {
-      const row = await api<AdminContract>('/api/admin/contracts', token, { method: 'POST', body: JSON.stringify(form) });
+      const row = await createContract(token, form) as AdminContract;
       setCreated(row);
       await refresh();
     } catch (ex) { setErr((ex as Error).message); }
@@ -148,6 +137,20 @@ export default function ContractAdmin() {
       </header>
 
       <div className="cwrap">
+        <section className="ccard">
+          <h2>عينة جاهزة للتجربة</h2>
+          <p className="fine">عقد بنتهاوس MB1-2-102 غير موقّع. افتح الرابط من الموبايل، املأ بيانات الضيف، ارفع صورة، ووقّع بإصبعك.</p>
+          <p className="clink">{origin + (meta?.demoSignPath ?? DEMO_SIGN_PATH)}</p>
+          <div className="cacts">
+            <a className="btn" href={meta?.demoSignPath ?? DEMO_SIGN_PATH}>فتح عقد العينة</a>
+            <button type="button" className="btn2" onClick={() => copy(meta?.demoSignPath ?? DEMO_SIGN_PATH)}>نسخ رابط العينة</button>
+            <button type="button" className="btn2" onClick={async () => {
+              if (!token) return;
+              await resetDemoContract(token);
+              await refresh();
+            }}>إعادة ضبط العينة للتوقيع</button>
+          </div>
+        </section>
         <form className="ccard form" onSubmit={create}>
           <h1 className="pdt">عقد جديد</h1>
           <label className="w">الوحدة
@@ -212,6 +215,7 @@ export default function ContractAdmin() {
                 </div>
                 {c.idPhotoDataUrl && <img className="cid" src={c.idPhotoDataUrl} alt="صورة البطاقة" />}
                 <div className="cacts">
+                  <a className="btn2" href={c.signPath}>فتح العقد</a>
                   <button type="button" className="btn2" onClick={() => copy(c.signPath)}>نسخ الرابط</button>
                   <a className="btn2" href={whatsappShareUrl(origin + c.signPath, c.signature?.phone || c.guestPrefill.phone)} target="_blank" rel="noreferrer">واتساب</a>
                   {c.status === 'signed' && (

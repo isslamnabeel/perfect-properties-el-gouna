@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FIRST_PARTY_EMAIL, ANNEXES, applySignature, buildContract, publicContractView, renderContract,
+  FIRST_PARTY_EMAIL, ANNEXES, DEMO_CONTRACT_TOKEN, applySignature, buildContract, publicContractView, renderContract,
 } from '../src/core/contracts';
 import { MemoryStore } from '../src/core/store';
 import { buildSampleProperties } from '../src/data/properties';
@@ -115,7 +115,7 @@ describe('contract API', () => {
     expect(created.status).toBe(201);
     const row = await created.json() as { token: string; nights: number; signPath: string };
     expect(row.nights).toBe(3);
-    expect(row.signPath).toMatch(/^\/sign\//);
+    expect(row.signPath).toMatch(/^\/contract\//);
 
     const view = await a.request(`/api/contracts/sign/${row.token}`);
     expect(view.status).toBe(200);
@@ -147,5 +147,29 @@ describe('contract API', () => {
     const a = app();
     const r = await a.request('/api/admin/contracts');
     expect(r.status).toBe(401);
+  });
+
+  it('seeds the unsigned penthouse demo contract at a stable token', async () => {
+    const a = app();
+    const view = await a.request(`/api/contracts/sign/${DEMO_CONTRACT_TOKEN}`);
+    expect(view.status).toBe(200);
+    const pub = await view.json() as {
+      status: string; propertyAddress: string; checkIn: string; checkOut: string; nights: number;
+      adults: number; children: number; petsAllowed: boolean; rentAmount: number; depositAmount: number;
+      agreementDate: string; paymentDueDate: string;
+    };
+    expect(pub.status).toBe('pending');
+    expect(pub.propertyAddress).toContain('MB1-2-102');
+    expect(pub.propertyAddress).toContain('أبوتيج مارينا');
+    expect(pub.agreementDate).toBe('2026-12-25');
+    expect(pub.checkIn).toBe('2027-01-03');
+    expect(pub.checkOut).toBe('2027-01-06');
+    expect(pub.nights).toBe(3);
+    expect(pub.adults).toBe(2);
+    expect(pub.children).toBe(3);
+    expect(pub.petsAllowed).toBe(false);
+    expect(pub.rentAmount).toBe(21000);
+    expect(pub.depositAmount).toBe(10000);
+    expect(pub.paymentDueDate).toBe('2026-12-25');
   });
 });

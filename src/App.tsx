@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { match, useLocation } from './app/router';
+import { match, navigate, useLocation } from './app/router';
 import { useApp } from './app/state';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -22,6 +22,10 @@ export function App() {
   const { path } = useLocation();
   const { toastMsg } = useApp();
   useEffect(() => { pageView(); }, [path]);
+  useEffect(() => {
+    if (path === '/contracts/admin' || path === '/contracts/admin/') navigate('/contract', { replace: true });
+    else if (path.startsWith('/sign/')) navigate(`/contract/${path.slice('/sign/'.length)}`, { replace: true });
+  }, [path]);
 
   // /chat is the standalone route for WhatsApp's in-app browser: brand bar + chat only.
   if (path === '/chat') {
@@ -33,14 +37,19 @@ export function App() {
     );
   }
 
-  // Contract admin + guest e-sign: standalone RTL pages that work inside WhatsApp's browser.
-  if (path === '/contracts/admin' || path.startsWith('/sign/')) {
-    const token = path.startsWith('/sign/') ? decodeURIComponent(path.slice('/sign/'.length)) : '';
+  // Old contract URLs stay as aliases so previously shared WhatsApp links still open.
+  if (path === '/contracts/admin' || path === '/contracts/admin/' || path.startsWith('/sign/')) {
+    return null;
+  }
+
+  // /contract is Islam's contracts folder: hub + every signing link.
+  if (path === '/contract' || path === '/contract/' || path.startsWith('/contract/')) {
+    const token = path.startsWith('/contract/') ? decodeURIComponent(path.slice('/contract/'.length).replace(/\/$/, '')) : '';
     return (
       <>
         <Sprite />
         <Suspense fallback={null}>
-          {path === '/contracts/admin' ? <ContractAdmin /> : <ContractSign token={token} />}
+          {token ? <ContractSign token={token} /> : <ContractAdmin />}
         </Suspense>
       </>
     );

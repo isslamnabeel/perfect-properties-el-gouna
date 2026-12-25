@@ -22,7 +22,7 @@ src/data/            Sample homes, areas, deep filters, elGounaEvents.json (+ sc
 src/services/        icalSync, eventsFeed, partnerApi (typed contract + client), apiClient (HTTP → local fallback), chatOffline, analytics
 src/i18n/            12 locales; detect.ts is pure (server uses it); en.ts is the reference
 src/components/      Header, HotProperties, SearchCard, QuickFilters, Neighborhoods, Homes, Events, Calendar, ChatPanel …
-src/pages/           Home, PropertyDetail, Booking (2 steps), Promotions, Loyalty, SplitTrip, ChatPage (/chat), ContractAdmin (/contracts/admin), ContractSign (/sign/:token)
+src/pages/           Home, PropertyDetail, Booking (2 steps), Promotions, Loyalty, SplitTrip, ChatPage (/chat), ContractAdmin (/contract), ContractSign (/contract/:token; /sign/:token redirects)
 src/styles/          mockup.css (the approved mockup's CSS, verbatim except asset paths) + app.css (new parts only)
 server/              Hono API: app.ts routes, chatbot.ts, webhooks.ts, dispatch.ts, analytics.ts, openapi.ts
                      node.ts + store.ts (Node, JSON snapshot) · worker.ts + d1.ts (Cloudflare Workers + D1, production)

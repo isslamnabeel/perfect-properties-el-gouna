@@ -4,8 +4,7 @@ import { ContractDocument } from '../components/ContractDocument';
 import { SignaturePad } from '../components/SignaturePad';
 import { downloadContractPdf, printContract } from '../services/contractPdf';
 import { compressImageFile } from '../services/imageCompress';
-
-const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
+import { loadSignContract, submitSignContract } from '../services/contractClient';
 
 type PublicContract = {
   token: string;
@@ -43,8 +42,7 @@ export default function ContractSign({ token }: { token: string }) {
   useEffect(() => {
     document.documentElement.lang = 'ar';
     document.documentElement.dir = 'rtl';
-    fetch(BASE + `/api/contracts/sign/${encodeURIComponent(token)}`)
-      .then(async (r) => { const b = await r.json(); if (!r.ok) throw new Error(b.error ?? 'تعذر تحميل العقد'); return b as PublicContract; })
+    loadSignContract(token)
       .then((c) => {
         setData(c);
         setForm({
@@ -83,14 +81,8 @@ export default function ContractSign({ token }: { token: string }) {
     if (!agreed) { setErr('يجب الموافقة على بنود العقد'); return; }
     setBusy(true);
     try {
-      const res = await fetch(BASE + `/api/contracts/sign/${encodeURIComponent(token)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, idPhotoDataUrl: photo, signatureDataUrl: sig, agreed: true }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? 'تعذر حفظ التوقيع');
-      setData(body);
+      const body = await submitSignContract(token, { ...form, idPhotoDataUrl: photo, signatureDataUrl: sig, agreed: true });
+      setData(body as PublicContract);
     } catch (ex) { setErr((ex as Error).message); }
     setBusy(false);
   };
