@@ -10,6 +10,7 @@ export interface RulesSection {
 
 export const EL_GOUNA_RULES_PAGE = {
   heading: { ar: 'قواعد وسياسات مدينة الجونة', en: 'El Gouna Town Rules & Policies' },
+  attribution: { ar: 'إدارة مدينة الجونة | elgouna.com', en: 'El Gouna Town Management | elgouna.com' },
   lead: {
     ar: 'هذه القواعد ملزمة لكل مستأجر ومرافق وزائر داخل الجونة طوال مدة الإقامة. اقرأها قبل الوصول، ويمكنك طباعتها أو حفظها PDF.',
     en: 'These rules bind every tenant, companion and visitor inside El Gouna for the whole stay. Read them before arrival. You can print this page or save it as a PDF.',
