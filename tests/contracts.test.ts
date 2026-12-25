@@ -57,6 +57,13 @@ describe('rental agreement template', () => {
     expect(r.firstPartyEmail).toBe('Gouny@perfectproperties.net');
   });
 
+  it('writes the company name in English and never as an Arabic transliteration', () => {
+    const r = renderContract(sample());
+    const text = JSON.stringify(r);
+    expect(r.firstParty).toContain('شركة Perfect Properties للاستثمار والتسويق العقاري');
+    expect(text).not.toContain('برفكت بروبيرتيز');
+  });
+
   it('lists the three annexes with matching names', () => {
     const r = renderContract(sample());
     expect(r.annexes).toEqual([...ANNEXES]);

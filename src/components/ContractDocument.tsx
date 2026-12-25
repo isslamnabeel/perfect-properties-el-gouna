@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { FIRST_PARTY_EMAIL, type RenderedContract } from '../core/contracts';
 
 export interface ContractDocProps {
@@ -26,36 +27,29 @@ function Facts({ items }: { items: { label: string; value: string }[] }) {
   );
 }
 
-function Tiles({ items }: { items: { label: string; value: string }[] }) {
-  if (!items.length) return null;
+function ClauseBody({ clause, showTitle }: { clause: RenderedContract['clauses'][number]; showTitle?: boolean }) {
   return (
-    <div className="cdoc-tiles">
-      {items.map((h, i) => (
-        <div key={h.label} className={i % 2 ? 'cdoc-tile orange' : 'cdoc-tile'}>
-          <span>{h.label}</span>
-          <b>{h.value}</b>
+    <div className="cdoc-clause">
+      {showTitle && <p className="cdoc-subh">{clause.title}</p>}
+      {clause.paragraphs.map((p) => <p key={p}>{p}</p>)}
+      {clause.bullets && <ul>{clause.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
+      {clause.closing?.map((p) => <p key={p}>{p}</p>)}
+      {clause.subsections?.map((s) => (
+        <div key={s.title} className="cdoc-sub">
+          <p className="cdoc-subh">{s.title}</p>
+          {s.paragraphs.map((p) => <p key={p}>{p}</p>)}
+          {s.bullets && <ul>{s.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
         </div>
       ))}
     </div>
   );
 }
 
-function ClauseBlock({ clause }: { clause: RenderedContract['clauses'][number] }) {
+function Row({ heading, children }: { heading: string; children: ReactNode }) {
   return (
     <section className="cdoc-cl">
-      <h3 className="cdoc-subh">{toEasternNum(clause.n)}- {clause.title}</h3>
-      <div className="cdoc-clb">
-        {clause.paragraphs.map((p) => <p key={p}>{p}</p>)}
-        {clause.bullets && <ul>{clause.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
-        {clause.closing?.map((p) => <p key={p}>{p}</p>)}
-        {clause.subsections?.map((s) => (
-          <div key={s.title} className="cdoc-sub">
-            <p className="cdoc-subh">{s.title}</p>
-            {s.paragraphs.map((p) => <p key={p}>{p}</p>)}
-            {s.bullets && <ul>{s.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
-          </div>
-        ))}
-      </div>
+      <h2 className="cdoc-h">{heading}</h2>
+      <div className="cdoc-clb">{children}</div>
     </section>
   );
 }
@@ -81,24 +75,12 @@ export function ContractDocument({ rendered, highlight, summary, propertyPreview
   const restClauses = rendered.clauses.filter((c) => c.n >= 6);
   const unitName = propertyPreview?.name ?? unitFacts.find((h) => h.label === 'الوحدة')?.value ?? '';
   const unitLink = propertyPreview?.pageUrl ? unitHref(propertyPreview.pageUrl) : '';
-  const tiles = [
-    unitFacts.find((h) => h.label === 'الوحدة'),
-    stayFacts.find((h) => h.label === 'الوصول') && stayFacts.find((h) => h.label === 'المغادرة')
-      ? { label: 'المواعيد', value: `${stayFacts.find((h) => h.label === 'الوصول')!.value} — ${stayFacts.find((h) => h.label === 'المغادرة')!.value}` }
-      : stayFacts.find((h) => h.label === 'الليالي'),
-    stayFacts.find((h) => h.label === 'الضيوف'),
-    payFacts.find((h) => h.label === 'الإيجار'),
-    payFacts.find((h) => h.label === 'التأمين'),
-  ].filter((h): h is { label: string; value: string } => !!h);
 
   return (
     <article className="cdoc" dir="rtl" lang="ar">
-      <div className="cdoc-wash" aria-hidden="true" />
-
       <header className="cdoc-letter">
         <p className="cdoc-co">Perfect Properties</p>
-        <p className="cdoc-coar">شركة برفكت بروبيرتيز</p>
-        <img className="cdoc-logo" src="/assets/logo-mark.png" alt="" width={54} height={72} />
+        <img className="cdoc-logo" src="/assets/logo.png" alt="Perfect Properties" width={480} height={170} />
         <h1>{rendered.title}</h1>
         {unitName && (
           unitLink
@@ -110,55 +92,38 @@ export function ContractDocument({ rendered, highlight, summary, propertyPreview
         <p className="cdoc-date">{rendered.dateLine}</p>
       </header>
 
-      {propertyPreview && (
-        <figure className="cdoc-hero">
-          <img src={propertyPreview.imageUrl} alt={propertyPreview.name} />
-          <figcaption>
-            <a href={unitLink || propertyPreview.pageUrl}>عرض صور وتفاصيل الوحدة</a>
-          </figcaption>
-        </figure>
-      )}
-
-      <Tiles items={tiles} />
-
-      <section className="cdoc-sec">
-        <h2>الأطراف</h2>
+      <Row heading="١. الأطراف">
         <p>تم إبرام هذا العقد (عقد إيجار مؤقت قصير الأجل) فيما بين:</p>
-        <h3 className="cdoc-subh">أ- الطرف الأول</h3>
+        <p className="cdoc-subh">أ- الطرف الأول</p>
         <p>{rendered.firstParty}</p>
-        <h3 className="cdoc-subh">ب- الطرف الثاني</h3>
+        <p className="cdoc-subh">ب- الطرف الثاني</p>
         <p>{rendered.secondParty}</p>
         <p>{rendered.whereas}</p>
-      </section>
+      </Row>
 
-      <section className="cdoc-sec">
-        <h2>تفاصيل الوحدة</h2>
+      <Row heading="٢. تفاصيل العقار">
         <Facts items={unitFacts} />
-        {unitClauses.map((cl) => <ClauseBlock key={cl.n} clause={cl} />)}
-      </section>
+        {unitClauses.map((cl) => <ClauseBody key={cl.n} clause={cl} />)}
+      </Row>
 
-      <section className="cdoc-sec">
-        <h2>مواعيد الإقامة</h2>
+      <Row heading="٣. مدة الحجز والإشغال">
         <Facts items={stayFacts} />
-        {stayClauses.map((cl) => <ClauseBlock key={cl.n} clause={cl} />)}
-      </section>
+        {stayClauses.map((cl) => <ClauseBody key={cl.n} clause={cl} showTitle />)}
+      </Row>
 
-      <section className="cdoc-sec">
-        <h2>القيمة والتأمين</h2>
+      <Row heading="٤. القيمة والتأمين">
         <Facts items={payFacts} />
-        {payClauses.map((cl) => <ClauseBlock key={cl.n} clause={cl} />)}
-      </section>
+        {payClauses.map((cl) => <ClauseBody key={cl.n} clause={cl} showTitle />)}
+      </Row>
 
-      <section className="cdoc-sec">
-        <h2>بنود العقد</h2>
-        {restClauses.map((cl) => <ClauseBlock key={cl.n} clause={cl} />)}
-      </section>
+      <Row heading="٥. بنود العقد">
+        {restClauses.map((cl) => <ClauseBody key={cl.n} clause={cl} showTitle />)}
+      </Row>
 
-      <section className="cdoc-sec">
-        <h2>التوقيعات</h2>
+      <Row heading="٦. التوقيعات">
         <div className="cdoc-signs">
           <div>
-            <h3 className="cdoc-subh">أ- الطرف الثاني</h3>
+            <p className="cdoc-subh">أ- الطرف الثاني</p>
             <ul className="cdoc-kv">
               <li><b>الاسم:</b> {rendered.signName}</li>
               <li><b>التوقيع:</b> {signatureDataUrl ? <img className="cdoc-sig" src={signatureDataUrl} alt="توقيع الطرف الثاني" /> : '________________'}</li>
@@ -166,17 +131,17 @@ export function ContractDocument({ rendered, highlight, summary, propertyPreview
             </ul>
           </div>
           <div>
-            <h3 className="cdoc-subh">ب- الطرف الأول</h3>
+            <p className="cdoc-subh">ب- الطرف الأول</p>
             <ul className="cdoc-kv">
               <li><b>الاسم:</b> إسلام نبيل</li>
               <li>المدير العام</li>
-              <li>(بالنيابة عن فريق العمل ببرفكت بروبيرتيز)</li>
+              <li>(بالنيابة عن فريق العمل بـ Perfect Properties)</li>
               <li><b>التوقيع:</b> {firstPartySignatureDataUrl ? <img className="cdoc-sig" src={firstPartySignatureDataUrl} alt="توقيع الطرف الأول" /> : '________________'}</li>
               <li><b>التاريخ:</b> {rendered.dateLine.replace('تاريخ ', '')}</li>
             </ul>
           </div>
         </div>
-      </section>
+      </Row>
 
       <footer className="cdoc-foot">
         <p>Perfect Properties — El Gouna</p>
@@ -194,6 +159,3 @@ export function ContractDocument({ rendered, highlight, summary, propertyPreview
     </article>
   );
 }
-
-const EASTERN = '٠١٢٣٤٥٦٧٨٩';
-const toEasternNum = (n: number) => String(n).replace(/\d/g, (d) => EASTERN[Number(d)]);
