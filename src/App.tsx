@@ -6,6 +6,7 @@ import { Header } from './components/Header';
 import { Sprite } from './components/Icons';
 import { Toast } from './components/Sheet';
 import { ChatWidget } from './components/ChatWidget';
+import { DroneJourney } from './components/DroneJourney';
 import { Home } from './pages/Home';
 import { pageView } from './services/analytics';
 
@@ -21,7 +22,12 @@ const ContractSign = lazy(() => import('./pages/ContractSign'));
 export function App() {
   const { path } = useLocation();
   const { toastMsg } = useApp();
+  const home = path === '/';
   useEffect(() => { pageView(); }, [path]);
+  useEffect(() => {
+    document.body.classList.toggle('pp-home', home);
+    return () => document.body.classList.remove('pp-home');
+  }, [home]);
   useEffect(() => {
     if (path === '/contracts/admin' || path === '/contracts/admin/') navigate('/contract', { replace: true });
     else if (path.startsWith('/sign/')) navigate(`/contract/${path.slice('/sign/'.length)}`, { replace: true });
@@ -66,6 +72,7 @@ export function App() {
   return (
     <>
       <Sprite />
+      {home && <DroneJourney />}
       <Header />
       <main id="main">
         <Suspense fallback={<div className="wrap pageload" aria-busy="true" />}>{page}</Suspense>

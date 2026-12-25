@@ -1,9 +1,9 @@
 /**
  * Audio rules (see AGENTS.md -> Audio):
  *  - Every button, chip, arrow and dot plays the brand click (public/assets/click.mp3).
- *  - The El Gouna starfish Search button starts a soft sea-wave bed, made in the browser with
- *    the Web Audio API (no audio file). The header wave button turns the sea on/off.
- *  - The header Mute button silences ALL audio (clicks and sea) and is remembered.
+ *  - Focusing or pressing the Search card fades in a calm lagoon bed (~600ms).
+ *    File: public/assets/lagoon-calm.mp3, with a soft Web Audio fallback.
+ *  - The header wave button turns the lagoon bed on/off. Mute silences ALL audio.
  */
 import { useSyncExternalStore } from 'react';
 
@@ -18,6 +18,10 @@ let loading = false;
 let muted = store.get('pp-mute', '0') === '1';
 let seaOn = store.get('pp-sea', '1') === '1';
 let sea: { m: GainNode; src: AudioScheduledSourceNode[] } | null = null;
+let lagoonEl: HTMLAudioElement | null = null;
+let lagoonFade = 0;
+const LAGOON_VOL = 0.22;
+const FADE_MS = 600;
 const subs = new Set<() => void>();
 const notify = () => subs.forEach((f) => f());
 
@@ -85,42 +89,79 @@ function noiseBuf(c: AudioContext, sec: number, brown: boolean) {
   return b;
 }
 
-/** Soft rolling waves: brown noise through a slowly swelling low-pass, plus a faint hiss of foam. */
-export function startSea() {
-  if (muted || !seaOn || sea) return;
+function fadeEl(el: HTMLAudioElement, to: number, ms: number, done?: () => void) {
+  const from = el.volume;
+  const t0 = performance.now();
+  const id = ++lagoonFade;
+  const step = (now: number) => {
+    if (id !== lagoonFade) return;
+    const k = Math.min(1, (now - t0) / ms);
+    el.volume = from + (to - from) * k;
+    if (k < 1) requestAnimationFrame(step);
+    else done?.();
+  };
+  requestAnimationFrame(step);
+}
+
+function lagoonAudio(): HTMLAudioElement {
+  if (!lagoonEl) {
+    lagoonEl = new Audio('/assets/lagoon-calm.mp3');
+    lagoonEl.loop = true;
+    lagoonEl.preload = 'auto';
+    lagoonEl.volume = 0;
+  }
+  return lagoonEl;
+}
+
+/** Soft lagoon lap fallback: low-passed brown noise, slow swell, never harsh hiss. */
+function startLagoonSynth() {
+  if (sea) return;
   const c = actx();
   if (!c) return;
   try {
     const t = c.currentTime, m = c.createGain();
     m.gain.setValueAtTime(0, t);
-    m.gain.linearRampToValueAtTime(0.16, t + 3);
+    m.gain.linearRampToValueAtTime(0.09, t + FADE_MS / 1000);
     m.connect(c.destination);
     const s1 = c.createBufferSource(); s1.buffer = noiseBuf(c, 9, true); s1.loop = true;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.6;
-    const wg = c.createGain(); wg.gain.value = 0.55;
-    const o1 = c.createOscillator(); o1.frequency.value = 0.085; const d1 = c.createGain(); d1.gain.value = 0.42; o1.connect(d1).connect(wg.gain);
-    const o2 = c.createOscillator(); o2.frequency.value = 0.085; const d2 = c.createGain(); d2.gain.value = 360; o2.connect(d2).connect(lp.frequency);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 0.5;
+    const wg = c.createGain(); wg.gain.value = 0.42;
+    const o1 = c.createOscillator(); o1.frequency.value = 0.07; const d1 = c.createGain(); d1.gain.value = 0.22; o1.connect(d1).connect(wg.gain);
     s1.connect(lp).connect(wg).connect(m);
-    const s2 = c.createBufferSource(); s2.buffer = noiseBuf(c, 5, false); s2.loop = true;
-    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
-    const hg = c.createGain(); hg.gain.value = 0.035;
-    const o3 = c.createOscillator(); o3.frequency.value = 0.085; const d3 = c.createGain(); d3.gain.value = 0.03; o3.connect(d3).connect(hg.gain);
-    s2.connect(hp).connect(hg).connect(m);
-    const src = [s1, s2, o1, o2, o3];
+    const src = [s1, o1];
     src.forEach((x) => x.start(t));
     sea = { m, src };
   } catch { sea = null; }
 }
 
+function startLagoonFile() {
+  const el = lagoonAudio();
+  el.volume = 0;
+  const play = el.play();
+  if (play) {
+    play.then(() => fadeEl(el, LAGOON_VOL, FADE_MS)).catch(() => startLagoonSynth());
+  } else fadeEl(el, LAGOON_VOL, FADE_MS);
+}
+
+/** Calm lagoon bed: looping file, ~600ms fade-in. Header wave toggle and Search both call this. */
+export function startSea() {
+  if (muted || !seaOn || sea || (lagoonEl && !lagoonEl.paused)) return;
+  startLagoonFile();
+}
+
 export function stopSea() {
+  if (lagoonEl && !lagoonEl.paused) {
+    const el = lagoonEl;
+    fadeEl(el, 0, FADE_MS, () => { el.pause(); });
+  }
   if (!sea || !ac) return;
   const s = sea, t = ac.currentTime;
   sea = null;
   try {
     s.m.gain.cancelScheduledValues(t);
     s.m.gain.setValueAtTime(s.m.gain.value, t);
-    s.m.gain.linearRampToValueAtTime(0, t + 1.2);
-    s.src.forEach((x) => x.stop(t + 1.3));
+    s.m.gain.linearRampToValueAtTime(0, t + FADE_MS / 1000);
+    s.src.forEach((x) => x.stop(t + FADE_MS / 1000 + 0.05));
   } catch { /* already stopped */ }
 }
 
@@ -148,7 +189,15 @@ export function wireClickSounds() {
     const el = (e.target as HTMLElement).closest('button,[role=button],[role=radio],[role=tab],a.wab,a.ibtn,.chip,summary');
     if (el && !el.hasAttribute('data-nosnd')) playClick();
   }, true);
-  document.addEventListener('visibilitychange', () => { if (ac && sea) void (document.hidden ? ac.suspend() : ac.resume()); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (ac && (sea || (lagoonEl && !lagoonEl.paused))) void ac?.suspend();
+      lagoonEl?.pause();
+    } else {
+      if (ac) void ac.resume();
+      if (!muted && seaOn && lagoonEl && lagoonEl.currentTime > 0) void lagoonEl.play().catch(() => {});
+    }
+  });
 }
 
 const snapshot = () => (muted ? 1 : 0) + (seaOn ? 2 : 0);
