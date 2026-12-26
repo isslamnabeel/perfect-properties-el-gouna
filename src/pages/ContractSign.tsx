@@ -6,6 +6,13 @@ import { downloadContractPdf, printContract } from '../services/contractPdf';
 import { compressImageFile } from '../services/imageCompress';
 import { loadSignContract, submitSignContract } from '../services/contractClient';
 
+type EncryptedContract = {
+  token: string;
+  status: 'encrypted';
+  contactEmail: string;
+  brand: string;
+};
+
 type PublicContract = {
   token: string;
   status: 'pending' | 'signed';
@@ -32,8 +39,13 @@ type PublicContract = {
   } | null;
 };
 
+type SignView = PublicContract | EncryptedContract;
+
+const PRIVACY_EMAIL = 'Gouny@perfectproperties.net';
+const PRIVACY_MAILTO = 'mailto:Gouny@perfectproperties.net?subject=Contract%20Copy%20Request%20-%20Perfect%20Properties';
+
 export default function ContractSign({ token }: { token: string }) {
-  const [data, setData] = useState<PublicContract | null>(null);
+  const [data, setData] = useState<SignView | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -47,31 +59,34 @@ export default function ContractSign({ token }: { token: string }) {
     document.documentElement.dir = 'rtl';
     loadSignContract(token)
       .then((c) => {
-        setData(c);
+        setData(c as SignView);
+        if (c.status === 'encrypted') return;
+        const view = c as PublicContract;
         setForm({
-          fullName: c.signature?.fullName || c.guestPrefill.name,
-          nationalId: c.signature?.nationalId || c.guestPrefill.nationalId || '',
-          address: c.signature?.address || c.guestPrefill.address || '',
-          phone: c.signature?.phone || '',
-          email: c.signature?.email || c.guestPrefill.email,
+          fullName: view.signature?.fullName || view.guestPrefill.name,
+          nationalId: view.signature?.nationalId || view.guestPrefill.nationalId || '',
+          address: view.signature?.address || view.guestPrefill.address || '',
+          phone: view.signature?.phone || '',
+          email: view.signature?.email || view.guestPrefill.email,
         });
       })
       .catch((e) => setErr((e as Error).message));
   }, [token]);
 
-  const propertyPreview = data?.propertyImageUrl && data.propertyPageUrl
-    ? { imageUrl: data.propertyImageUrl, pageUrl: data.propertyPageUrl, name: data.propertyLabel, location: data.propertyLabel.includes('MB35-0-104') ? 'المارينا الجديدة، الجونة' : 'أبوتيج مارينا، الجونة' }
+  const live = data && data.status !== 'encrypted' ? data : null;
+  const propertyPreview = live?.propertyImageUrl && live.propertyPageUrl
+    ? { imageUrl: live.propertyImageUrl, pageUrl: live.propertyPageUrl, name: live.propertyLabel, location: live.propertyLabel.includes('MB35-0-104') ? 'المارينا الجديدة، الجونة' : 'أبوتيج مارينا، الجونة' }
     : null;
 
-  const highlight = data ? [
-    { label: 'الوحدة', value: data.propertyLabel },
-    { label: 'العنوان', value: data.propertyAddress },
-    { label: 'الوصول', value: formatArabicDate(data.checkIn) },
-    { label: 'المغادرة', value: formatArabicDate(data.checkOut) },
-    { label: 'الليالي', value: toEastern(data.nights) },
-    { label: 'الضيوف', value: `${toEastern(data.adults)} بالغ · ${toEastern(data.children)} أطفال` },
-    { label: 'الإيجار', value: formatMoney(data.rentAmount, data.currency) },
-    { label: 'التأمين', value: formatMoney(data.depositAmount, data.currency) },
+  const highlight = live ? [
+    { label: 'الوحدة', value: live.propertyLabel },
+    { label: 'العنوان', value: live.propertyAddress },
+    { label: 'الوصول', value: formatArabicDate(live.checkIn) },
+    { label: 'المغادرة', value: formatArabicDate(live.checkOut) },
+    { label: 'الليالي', value: toEastern(live.nights) },
+    { label: 'الضيوف', value: `${toEastern(live.adults)} بالغ · ${toEastern(live.children)} أطفال` },
+    { label: 'الإيجار', value: formatMoney(live.rentAmount, live.currency) },
+    { label: 'التأمين', value: formatMoney(live.depositAmount, live.currency) },
   ] : [];
 
   const onPhoto = async (file?: File) => {
@@ -81,7 +96,7 @@ export default function ContractSign({ token }: { token: string }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!data || data.status === 'signed') return;
+    if (!live || live.status === 'signed') return;
     setErr('');
     if (!sig) { setErr('يرجى التوقيع داخل الإطار'); return; }
     if (!photo) { setErr('يرجى رفع صورة البطاقة أو جواز السفر'); return; }
@@ -89,7 +104,7 @@ export default function ContractSign({ token }: { token: string }) {
     setBusy(true);
     try {
       const body = await submitSignContract(token, { ...form, idPhotoDataUrl: photo, signatureDataUrl: sig, agreed: true });
-      setData(body as PublicContract);
+      setData(body as SignView);
     } catch (ex) { setErr((ex as Error).message); }
     setBusy(false);
   };
@@ -102,6 +117,29 @@ export default function ContractSign({ token }: { token: string }) {
     return <div className="cpage" dir="rtl" lang="ar"><p className="cwrap err">{err}</p></div>;
   }
   if (!data) return <div className="cpage" dir="rtl" lang="ar"><p className="cwrap">جارٍ تحميل العقد…</p></div>;
+
+  if (data.status === 'encrypted') {
+    const email = data.contactEmail || PRIVACY_EMAIL;
+    return (
+      <div className="cpage" dir="rtl" lang="ar">
+        <header className="chatbar">
+          <img src="/assets/logo-mark.png" alt="" width={30} height={40} />
+          <span className="word" aria-label="Perfect Properties" />
+          <strong>Perfect Properties</strong>
+        </header>
+        <div className="cwrap">
+          <section className="ccard cprivacy">
+            <h1>تم تشفير العقد حمايةً للخصوصية</h1>
+            <p className="cprivacy-en" dir="ltr" lang="en">Contract Encrypted for Privacy Protection</p>
+            <p>حمايةً للخصوصية، تم تشفير بيانات هذا العقد ولا تُعرض عبر هذا الرابط. لتحميل نسخة من العقد أو طلب نسخة رسمية، يرجى الضغط على الزر أدناه أو مراسلتنا على البريد الإلكتروني <a className="cprivacy-mail" href={`mailto:${email}`}>{email}</a>.</p>
+            <p className="cprivacy-en" dir="ltr" lang="en">For privacy protection, this contract has been encrypted. To download or request your copy of the contract, please click below or email <a className="cprivacy-mail" href={`mailto:${email}`}>{email}</a>.</p>
+            <a className="btn" href={PRIVACY_MAILTO}>طلب نسخة العقد عبر البريد الإلكتروني / Request Contract via Email</a>
+            <p className="cprivacy-mail-line"><a className="cprivacy-mail" href={`mailto:${email}`}>{email}</a></p>
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   if (data.status === 'signed' && data.signature) {
     return (

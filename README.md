@@ -56,7 +56,7 @@ every 30 minutes. Everything fits the free plan to start (bundle about 270 KB gz
 
 Local checks: `npm run cf:check` (builds and bundles without deploying), `npm run cf:dev` (runs the Worker with a local D1).
 
-Cloudflare Pages branch previews (`*.pages.dev`) publish the static `dist/` build. `/api/*` is handled by `functions/api/[[path]].ts`, which runs the same Hono app. If the Pages project has no D1 binding, the preview uses in-memory storage and still seeds `/contract/demo-mb1-2-102`.
+Cloudflare Pages branch previews (`*.pages.dev`) publish the static `dist/` build. `/api/*` is handled by `functions/api/[[path]].ts`, which runs the same Hono app. If the Pages project has no D1 binding, the preview uses in-memory storage. Demo signing links such as `/contract/demo-mb1-2-102` stay live and show an encrypted privacy screen.
 
 ## Deploy on a Node server (alternative)
 
@@ -102,7 +102,7 @@ OpenAPI: `GET /api/v1/openapi.json`. Typed client for partners and the Expo app:
 
 ## Arabic rental agreements (e-sign)
 
-Islam's contracts folder is `/contract`. He creates a contract there and shares `/contract/<token>` on WhatsApp. `/contracts/admin` and `/sign/<token>` still redirect to the new paths. A ready unsigned sample is always at `/contract/demo-mb1-2-102` (penthouse MB1-2-102, 3–6 Jan 2027). Local admin passcode: `perfect-dev`. The guest reads the May 2026 Arabic master (with the approved cancellation, numbering, email and annex fixes), uploads an ID photo, and signs on the phone. Signed PDFs download from the confirmation screen and from the admin list.
+Islam's contracts folder is `/contract`. He creates a contract there and shares `/contract/<token>` on WhatsApp. `/contracts/admin` and `/sign/<token>` still redirect to the new paths. Demo links `/contract/demo-mb1-2-102` and `/contract/demo-mb35-0-104` stay live and show an encrypted privacy screen with no personal data. Local admin passcode: `perfect-dev`. The guest reads the May 2026 Arabic master (with the approved cancellation, numbering, email and annex fixes), uploads an ID photo, and signs on the phone. Signed PDFs download from the confirmation screen and from the admin list.
 
 D1: table `contracts` in `migrations/0002_contracts.sql`. The Worker also creates the table on first request. If the D1 binding is missing, contracts stay in memory so local preview still works. Apply remotely with `npm run cf:db:migrate` after deploy. Set `ADMIN_TOKEN` before production; never rely on the `perfect-dev` fallback on the live site.
 

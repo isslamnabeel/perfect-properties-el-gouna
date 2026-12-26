@@ -1,11 +1,12 @@
 /**
  * Contract HTTP client with a browser fallback so a static preview can still open
- * /contract and /contract/demo-mb1-2-102 when the API is not reachable.
+ * /contract when the API is not reachable. Demo tokens return an encrypted privacy payload.
  */
 import {
   adminContractView, applySignature, buildContract, ContractError, DEMO_SIGN_PATH,
-  ensureDemoContract, MemoryContractRepo, MemoryContractSettingsRepo, publicContractView,
-  type CreateContractInput, type RentalContract, type SignContractInput,
+  encryptedDemoContractView, isDemoContractToken, MemoryContractRepo, MemoryContractSettingsRepo,
+  publicContractView,
+  type CreateContractInput, type EncryptedContractView, type RentalContract, type SignContractInput,
 } from '../core/contracts';
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
@@ -58,10 +59,7 @@ async function withApi<T>(remote: () => Promise<T>, fallback: () => Promise<T>):
 export async function contractMeta() {
   return withApi(
     () => http<{ configured: boolean; devFallback: boolean; demoSignPath?: string }>('/api/admin/contracts/meta'),
-    async () => {
-      await ensureDemoContract(localRepo());
-      return { configured: true, devFallback: true, demoSignPath: DEMO_SIGN_PATH };
-    },
+    async () => ({ configured: true, devFallback: true, demoSignPath: DEMO_SIGN_PATH }),
   );
 }
 
@@ -80,7 +78,6 @@ export async function listContracts(token: string) {
     () => http<{ data: ReturnType<typeof adminContractView>[] }>('/api/admin/contracts', { headers: { Authorization: `Bearer ${token}` } }),
     async () => {
       if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
-      await ensureDemoContract(localRepo());
       const sig = await localSettings.getFirstPartySignature();
       return { data: (await localRepo().list()).map((row) => adminContractView(row, sig)) };
     },
@@ -101,19 +98,19 @@ export async function createContract(token: string, input: CreateContractInput) 
 
 export async function resetDemoContract(token: string) {
   return withApi(
-    () => http<ReturnType<typeof adminContractView>>('/api/admin/contracts/demo/reset', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }),
+    () => http<{ ok: true; status: 'encrypted' }>('/api/admin/contracts/demo/reset', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }),
     async () => {
       if (token !== DEV_PASS) throw new ContractError('unauthorized', 'Admin token required');
-      return adminContractView(await ensureDemoContract(localRepo(), { reset: true }), await localSettings.getFirstPartySignature());
+      return { ok: true as const, status: 'encrypted' as const };
     },
   );
 }
 
 export async function loadSignContract(token: string) {
   return withApi(
-    () => http<ReturnType<typeof publicContractView>>(`/api/contracts/sign/${encodeURIComponent(token)}`),
+    () => http<ReturnType<typeof publicContractView> | EncryptedContractView>(`/api/contracts/sign/${encodeURIComponent(token)}`),
     async () => {
-      await ensureDemoContract(localRepo());
+      if (isDemoContractToken(token)) return encryptedDemoContractView(token);
       const row = await localRepo().getByToken(token);
       if (!row) throw new ContractError('not_found', 'Contract not found');
       return publicContractView(row, await localSettings.getFirstPartySignature());
@@ -145,9 +142,9 @@ export async function saveFirstPartySignature(token: string, signatureDataUrl: s
 
 export async function submitSignContract(token: string, input: SignContractInput) {
   return withApi(
-    () => http<ReturnType<typeof publicContractView>>(`/api/contracts/sign/${encodeURIComponent(token)}`, { method: 'POST', body: JSON.stringify(input) }),
+    () => http<ReturnType<typeof publicContractView> | EncryptedContractView>(`/api/contracts/sign/${encodeURIComponent(token)}`, { method: 'POST', body: JSON.stringify(input) }),
     async () => {
-      await ensureDemoContract(localRepo());
+      if (isDemoContractToken(token)) return encryptedDemoContractView(token);
       const row = await localRepo().getByToken(token);
       if (!row) throw new ContractError('not_found', 'Contract not found');
       const signed = applySignature(row, input, { ip: null, userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : null });
