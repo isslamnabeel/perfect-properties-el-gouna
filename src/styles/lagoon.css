@@ -1,0 +1,321 @@
+/*
+ * Lagoon preview: aerial hero, drone journey, sandy/turquoise filter states.
+ * Loaded after mockup.css and app.css so these rules win without rewriting the mockup.
+ */
+
+:root{
+  --sand:#F8F4EC;
+  --sand-2:#F1EBDF;
+  --ink:#23303A;
+  --lagoon:#0B6E78;
+  --lagoon-lip:#07494F;
+  --pill-shadow:0 7px 0 #cdbfa9,0 12px 14px rgba(4,38,58,.20);
+  --pill-shadow-press:0 2px 0 #cdbfa9,0 4px 6px rgba(4,38,58,.18);
+}
+
+/* ===== Hero: high-altitude top-down azure sea + golden sand ===== */
+.hero.sea.aerial{
+  height:clamp(440px,62vh,580px);
+  background:#1a86b8;
+  overflow:hidden;
+}
+/* Main's beach-video Hero paints a poster via ::before. The aerial preview must hide it. */
+.hero.sea.aerial::before{display:none}
+html.dark .hero.sea.aerial{filter:none;background:#1a86b8}
+html.dark .hero.sea.aerial::before{display:none}
+.hero.sea.aerial .aerial-bg,
+.hero.sea.aerial .aerial-bg picture,
+.hero.sea.aerial .aerial-bg img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;
+}
+.hero.sea.aerial .foam{display:none}
+.hero.sea.aerial .caustics,
+.hero.sea.aerial .wake{
+  position:absolute;inset:0;pointer-events:none;
+}
+.hero.sea.aerial .caustics{
+  background:
+    radial-gradient(ellipse 42% 18% at 22% 28%, rgba(255,255,255,.22), transparent 70%),
+    radial-gradient(ellipse 36% 16% at 68% 22%, rgba(255,255,255,.16), transparent 72%),
+    radial-gradient(ellipse 50% 20% at 48% 40%, rgba(170,220,255,.14), transparent 74%);
+  mix-blend-mode:soft-light;
+  animation:caustic 11s ease-in-out infinite;
+  will-change:transform,opacity;
+}
+.hero.sea.aerial .wake{
+  background:radial-gradient(ellipse 28% 8% at 50% 36%, rgba(255,255,255,.28), transparent 70%);
+  opacity:0;
+  animation:wake 16s ease-in-out infinite;
+  will-change:transform,opacity;
+}
+@keyframes caustic{
+  0%,100%{transform:translate3d(0,0,0) scale(1);opacity:.55}
+  50%{transform:translate3d(1.4%,.8%,0) scale(1.04);opacity:.9}
+}
+@keyframes wake{
+  0%,72%,100%{opacity:0;transform:translate3d(-18%,0,0)}
+  78%{opacity:.45;transform:translate3d(-4%,1%,0)}
+  86%{opacity:.2;transform:translate3d(16%,2%,0)}
+  92%{opacity:0;transform:translate3d(28%,2%,0)}
+}
+.hero.sea.aerial .aerial-scrim{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(5,32,40,.42) 0%, rgba(5,32,40,.18) 42%, rgba(5,32,40,.08) 68%, rgba(232,214,184,.18) 100%);
+}
+.hero.sea.aerial .hc{justify-content:flex-start;padding-top:clamp(44px,9vh,96px);padding-bottom:0;position:relative;z-index:2}
+.hero.sea.aerial .hc h1,
+.hero.sea.aerial .hc p{
+  text-shadow:0 1px 2px rgba(3,24,30,.55),0 8px 24px rgba(3,24,30,.35);
+}
+.hero.sea.aerial .hc h1{
+  background:linear-gradient(180deg, rgba(6,28,34,.28), rgba(6,28,34,.08));
+  padding:.12em .2em .18em;
+  border-radius:12px;
+  width:fit-content;
+  max-width:100%;
+}
+html.dark .hero.sea.aerial .aerial-bg img{filter:brightness(.78)}
+html.dark .hero.sea.aerial .aerial-scrim{background:linear-gradient(180deg, rgba(3,14,18,.55) 0%, rgba(3,14,18,.28) 50%, rgba(3,14,18,.2) 100%)}
+@media (max-width:700px){
+  .hero.sea.aerial{height:clamp(460px,70vh,560px);background-image:none}
+  .hero.sea.aerial .aerial-bg img{object-position:center 42%}
+  .hero.sea.aerial .hc{padding-top:clamp(44px,9vh,96px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero.sea.aerial .caustics,
+  .hero.sea.aerial .wake{animation:none;opacity:.35}
+  .hero.sea.aerial .wake{opacity:0}
+}
+
+/* Search card stays lifted and sharp over sand / lagoon */
+.gsc{
+  box-shadow:0 18px 40px -18px rgba(7,40,60,.38),0 2px 0 rgba(255,255,255,.7) inset;
+}
+
+/* ===== Homepage drone journey ===== */
+body.pp-home{
+  background-image:none;
+  background-color:var(--sand);
+}
+body.pp-home main,
+body.pp-home .ft{position:relative;z-index:10}
+.drone{
+  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  --p:0;--sand:0;--life:0;--lagoon:0;--open:0;--kayak:0;--kite:0;
+  --life-y:0px;--kayak-x:0px;--kite-x:0px;--water-y:0px;
+}
+.drone-sand{
+  position:absolute;inset:0;
+  opacity:var(--sand);
+  background-color:#e4d2b0;
+  background-image:url(/img/sand-grain.webp);
+  background-size:280px 280px;
+  background-repeat:repeat;
+}
+.drone-life,.drone-lagoon,.drone-open{position:absolute;inset:0}
+.drone-life{opacity:var(--life);transform:translate3d(0,var(--life-y),0)}
+.drone-lagoon{
+  opacity:var(--lagoon);
+  background:#1aa8b8 url(/img/lagoon-water.webp) center/cover no-repeat;
+  transform:translate3d(0,var(--water-y),0);
+}
+.drone-open{
+  opacity:var(--open);
+  background:#149aab url(/img/lagoon-water.webp) center 30%/cover no-repeat;
+}
+.drone .fig{position:absolute;height:auto;max-width:none;pointer-events:none;user-select:none}
+.drone .walker{
+  width:min(78px,12vw);inset-inline-start:max(4px,1.2vw);top:28%;
+  mix-blend-mode:multiply;opacity:.9;
+  mask-image:radial-gradient(ellipse at 50% 45%,#000 38%,transparent 72%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 38%,transparent 72%);
+}
+.drone .relax{
+  width:min(148px,18vw);inset-inline-end:max(4px,1vw);top:48%;
+  opacity:.92;
+}
+.drone .carry{
+  width:min(120px,16vw);inset-inline-start:max(2px,.8vw);bottom:16%;
+  mix-blend-mode:multiply;opacity:.88;
+  mask-image:radial-gradient(ellipse at 50% 50%,#000 42%,transparent 74%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 42%,transparent 74%);
+}
+.drone .kayak{
+  width:min(220px,20vw);inset-inline-end:max(28px,5vw);top:28%;
+  opacity:var(--kayak);
+  transform:translate3d(var(--kayak-x),0,0);
+  mask-image:radial-gradient(ellipse at center,#000 56%,transparent 80%);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 56%,transparent 80%);
+}
+.drone .kite{
+  width:min(280px,24vw);inset-inline-end:max(8px,2vw);top:18%;
+  opacity:var(--kite);
+  transform:translate3d(var(--kite-x),0,0);
+  mask-image:radial-gradient(ellipse at center,#000 58%,transparent 82%);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 58%,transparent 82%);
+}
+html[dir=rtl] .drone .kayak{transform:translate3d(calc(var(--kayak-x) * -1),0,0)}
+html[dir=rtl] .drone .kite{transform:translate3d(calc(var(--kite-x) * -1),0,0)}
+@media (max-width:900px){
+  .drone-life{display:none}
+  .drone .kayak{width:110px;top:18%;inset-inline-end:4px}
+  .drone .kite{width:128px;top:12%;inset-inline-end:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .drone-life,.drone-lagoon,.drone .kayak,.drone .kite{transform:none}
+}
+
+/* Keep cards and type as the visual hero */
+body.pp-home .hc2,
+body.pp-home .stack .sc,
+body.pp-home .ac,
+body.pp-home .evc,
+body.pp-home .gsc,
+body.pp-home .empty{
+  position:relative;
+}
+body.pp-home .shd h2,
+body.pp-home .ghd h2,
+body.pp-home #homes h2,
+body.pp-home #events h2,
+body.pp-home .qf .ghd h2{
+  color:var(--head);
+  text-shadow:0 1px 0 rgba(248,244,236,.85),0 0 18px rgba(248,244,236,.7);
+}
+body.pp-home .rline,
+body.pp-home .ghd .hint,
+body.pp-home .areas_hint,
+body.pp-home .lead{
+  color:#1d3a44;
+  text-shadow:0 1px 0 rgba(248,244,236,.8);
+}
+body.pp-home #homes .shd,
+body.pp-home #events .shd,
+body.pp-home #areas .shd{
+  background:linear-gradient(180deg, rgba(248,244,236,.55), rgba(248,244,236,.18));
+  border-radius:16px;
+  padding:10px 12px;
+}
+
+/* ===== Filter / event pills: sandy idle, turquoise + cream when active ===== */
+.quick .chip,
+.dchips .chip,
+.tdtabs .chip,
+.evchips .chip,
+#homes .shd .chip{
+  background:var(--sand);
+  color:var(--ink);
+  border:0;
+}
+.quick .chip .ico,
+.dchips .chip .ico,
+.tdtabs .chip .ico,
+.evchips .chip .ico{
+  color:var(--ink);
+}
+.chip[aria-pressed=true],
+html.dark .chip[aria-pressed=true],
+.quick .chip[aria-pressed=true],
+.dchips .chip[aria-pressed=true],
+.tdtabs .chip[aria-selected=true],
+.evchips .chip[aria-pressed=true]{
+  background:var(--lagoon);
+  border-color:var(--lagoon);
+  color:var(--sand);
+}
+.quick .chip[aria-pressed=true] .ico,
+.dchips .chip[aria-pressed=true] .ico,
+.tdtabs .chip[aria-selected=true] .ico,
+.evchips .chip[aria-pressed=true] .ico,
+.chip[aria-pressed=true] .ico{
+  color:var(--sand);
+}
+.quick .chip[aria-pressed=true],
+.dchips .chip[aria-pressed=true]{
+  box-shadow:var(--pill-shadow);
+}
+html.dark .quick .chip:not([aria-pressed=true]),
+html.dark .dchips .chip:not([aria-pressed=true]),
+html.dark .evchips .chip:not([aria-pressed=true]){
+  background:#173A45;
+  color:#EAF2F2;
+}
+html.dark .quick .chip[aria-pressed=true],
+html.dark .dchips .chip[aria-pressed=true],
+html.dark .evchips .chip[aria-pressed=true]{
+  background:var(--lagoon);
+  color:var(--sand);
+}
+.dealtag,
+.ctag{
+  background:var(--lagoon);
+  color:var(--sand);
+}
+.evd{color:var(--lagoon)}
+html.dark .evd{color:#38C6D6}
+.evcat{background:var(--sand-2);color:var(--ink)}
+
+/* ===== +/- steppers: same tactile elevation as filter pills ===== */
+.gstep button,
+html.dark .gstep button{
+  background:var(--sand);
+  color:var(--ink);
+  filter:none;
+  box-shadow:var(--pill-shadow);
+  transition:transform .12s,box-shadow .12s;
+}
+.gstep button .ico,
+html.dark .gstep button .ico{color:var(--ink);filter:none;stroke-width:2.3}
+.gstep button:hover:not(:disabled){transform:none;background:#F1EBDF}
+.gstep button:active:not(:disabled){
+  transform:translateY(5px);
+  box-shadow:var(--pill-shadow-press);
+  filter:none;
+}
+.gstep button:disabled{opacity:.45;box-shadow:none;filter:none}
+.gstep button{flex:none;min-width:36px}
+html.dark .gstep button{background:#173A45;color:#EAF2F2}
+html.dark .gstep button .ico{color:#EAF2F2}
+@media (min-width:1024px){
+  .gsc{grid-template-columns:1fr 1.12fr 1.18fr 1.22fr 1.22fr auto auto}
+  .gstep{padding:3px}
+  .gstep button,html.dark .gstep button{width:32px;min-width:32px;height:34px}
+  .gstep output{margin:0 4px;padding:0 4px;min-height:34px;font-size:14px}
+}
+
+/* ===== Budget: no circular knob; sandy / turquoise pill handle ===== */
+.bpill{
+  background:var(--sand);
+  color:var(--ink);
+  border-radius:14px;
+  box-shadow:var(--pill-shadow);
+  padding:8px 14px;
+}
+html.dark .bpill{background:#173A45;color:#EAF2F2}
+.grng{-webkit-appearance:none;appearance:none}
+.grng::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:46px;height:22px;margin-top:-8px;
+  border:0;border-radius:14px;
+  background:var(--sand)!important;
+  box-shadow:var(--pill-shadow);
+  cursor:grab;
+}
+.grng::-moz-range-thumb{
+  width:46px;height:22px;border:0;border-radius:14px;
+  background:var(--sand);
+  box-shadow:var(--pill-shadow);
+  cursor:grab;
+}
+.grng:active::-webkit-slider-thumb,
+.grng:focus-visible::-webkit-slider-thumb{
+  background:var(--lagoon);
+  box-shadow:0 7px 0 var(--lagoon-lip),0 12px 14px rgba(4,38,58,.20);
+}
+.grng:active::-moz-range-thumb,
+.grng:focus-visible::-moz-range-thumb{
+  background:var(--lagoon);
+}
+.grng::-webkit-slider-runnable-track{background:#e3dccf}
+.grng::-moz-range-progress{background:var(--lagoon)}
+.grng:focus-visible{outline:2px solid var(--lagoon);outline-offset:4px;border-radius:8px}

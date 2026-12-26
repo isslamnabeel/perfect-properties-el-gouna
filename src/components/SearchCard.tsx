@@ -96,7 +96,13 @@ export function SearchCard({ onSearch }: { onSearch: () => void }) {
 
   return (
     <div className="sbox">
-      <div className={`gsc${deepOpen ? ' open' : ''}`} id="search" role="search">
+      <div
+        className={`gsc${deepOpen ? ' open' : ''}`}
+        id="search"
+        role="search"
+        onPointerDown={() => startSea()}
+        onFocusCapture={() => startSea()}
+      >
         {/* 1. Area in El Gouna */}
         <div className="f">
           <span className="gl">{t('f_area')}</span>

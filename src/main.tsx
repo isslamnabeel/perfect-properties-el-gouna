@@ -7,6 +7,7 @@ import { startAnalytics } from './services/analytics';
 import { wireClickSounds } from './hooks/useSound';
 import './styles/mockup.css';
 import './styles/app.css';
+import './styles/lagoon.css';
 
 const lang = detectLang();
 loadLocale(lang).then((dict) => {
