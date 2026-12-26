@@ -381,3 +381,11 @@ html.dark .ccard{box-shadow:0 10px 31px 0 rgba(0,0,0,.35)}
 }
 .cpage .ok{justify-items:start}
 .cpage .pdt{font-size:clamp(26px,5vw,36px)}
+.cprivacy{gap:14px}
+.cprivacy h1{margin:0;font-size:clamp(24px,5vw,34px);font-weight:600;line-height:1.35;color:var(--head)}
+.cprivacy p{margin:0;line-height:1.75}
+.cprivacy-en{font-family:"IBM Plex Sans","IBM Plex Sans Arabic",sans-serif;color:#3d4a52}
+.cprivacy-en:first-of-type{color:#0F6B75;font-weight:600}
+.cprivacy-mail{color:#0B66C3;font-weight:600;direction:ltr;unicode-bidi:isolate}
+.cprivacy .btn{justify-self:start;display:inline-flex;align-items:center;text-decoration:none;color:#fff}
+.cprivacy-mail-line{font-size:16px}

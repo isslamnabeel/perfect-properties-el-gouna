@@ -227,7 +227,7 @@ export default function ContractAdmin() {
           <label>واتساب / هاتف الضيف (اختياري)<input value={form.guestPhone} onChange={(e) => setForm({ ...form, guestPhone: e.target.value })} inputMode="tel" /></label>
           <label className="w">بريد الضيف (اختياري)<input type="email" value={form.guestEmail} onChange={(e) => setForm({ ...form, guestEmail: e.target.value })} /></label>
           <label className="w">أسماء المرافقين — ملحق رقم (١) (اختياري، اسم في كل سطر)
-            <textarea value={form.companionsText} onChange={(e) => setForm({ ...form, companionsText: e.target.value })} rows={4} placeholder={'حارس مسند محمود الدرة\nنور حارس مسند محمود الدرة'} />
+            <textarea value={form.companionsText} onChange={(e) => setForm({ ...form, companionsText: e.target.value })} rows={4} />
           </label>
           {err && <p className="err w">{err}</p>}
           <button className="btn w" disabled={busy || !nights} type="submit">{busy ? 'جارٍ الإنشاء…' : 'إنشاء رابط التوقيع'}</button>

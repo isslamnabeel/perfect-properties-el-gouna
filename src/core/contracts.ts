@@ -67,15 +67,6 @@ export const ANNEXES = [
   'ملحق رقم (٢): قواعد وسياسات مدينة الجونة',
 ] as const;
 
-/** Live Sherihan contracts have no stored companions yet; render these four names until the row is updated. */
-export const SHERIHAN_GUEST_NAME = 'شيريهان أحمد فؤاد دسوقي';
-export const SHERIHAN_COMPANIONS = [
-  'حارس مسند محمود الدرة',
-  'نور حارس مسند محمود الدرة',
-  'زيد حارس مسند محمود الدرة',
-  'جميلة حارس مسند محمود الدرة',
-] as const;
-
 /** Public rules page linked from Annex 2 of every rental contract. */
 export const EL_GOUNA_RULES_PATH = '/el-gouna-rules';
 
@@ -84,11 +75,9 @@ export function normalizeCompanions(list?: unknown): string[] {
   return list.map((x) => String(x ?? '').trim()).filter(Boolean);
 }
 
-/** Companions shown in Annex 1. Sherihan's existing live contracts fall back to the four named guests. */
-export function contractCompanions(c: Pick<RentalContract, 'companions' | 'guestPrefill' | 'signature'>): string[] {
-  if (Array.isArray(c.companions)) return normalizeCompanions(c.companions);
-  const name = (c.signature?.fullName || normalizeGuestPrefill(c.guestPrefill).name).trim();
-  return name === SHERIHAN_GUEST_NAME ? [...SHERIHAN_COMPANIONS] : [];
+/** Companions shown in Annex 1. Only names stored on the contract are listed; the default is empty. */
+export function contractCompanions(c: Pick<RentalContract, 'companions'>): string[] {
+  return Array.isArray(c.companions) ? normalizeCompanions(c.companions) : [];
 }
 
 export interface ContractGuestPrefill {
@@ -320,21 +309,35 @@ export function resolveProperty(input: CreateContractInput): { preset: PropertyP
   return { preset: 'custom', label, address };
 }
 
-/** Fixed sample signing token so Islam can open a ready penthouse contract on his phone. */
+/** Public demo signing tokens. These links stay live and return an encrypted privacy payload. */
 export const DEMO_CONTRACT_TOKEN = 'demo-mb1-2-102';
-export const DEMO_CONTRACT_ID = 'CTR-DEMO-MB1-2-102';
 export const DEMO_MB35_TOKEN = 'demo-mb35-0-104';
-export const DEMO_MB35_ID = 'CTR-DEMO-MB35-0-104';
 export const CONTRACT_HUB_PATH = '/contract';
 export const DEMO_SIGN_PATH = `/contract/${DEMO_CONTRACT_TOKEN}`;
 export const DEMO_MB35_SIGN_PATH = `/contract/${DEMO_MB35_TOKEN}`;
+export const ENCRYPTED_CONTRACT_EMAIL = FIRST_PARTY_EMAIL;
+export const ENCRYPTED_CONTRACT_BRAND = 'Perfect Properties';
 
-const DEMO_TENANT = {
-  guestName: 'شيريهان أحمد فؤاد دسوقي',
-  guestAddress: '22 شارع الشهيد محمد قناية، قسم النزهة، القاهرة',
-  guestNationalId: '28211078800603',
-  guestPhone: '',
-} as const;
+export function isDemoContractToken(token: string) {
+  return token.startsWith('demo-');
+}
+
+export interface EncryptedContractView {
+  status: 'encrypted';
+  token: string;
+  contactEmail: typeof ENCRYPTED_CONTRACT_EMAIL;
+  brand: typeof ENCRYPTED_CONTRACT_BRAND;
+}
+
+/** Public demo payload: no guest name, ID, address, companions, or rendered contract text. */
+export function encryptedDemoContractView(token: string): EncryptedContractView {
+  return {
+    status: 'encrypted',
+    token,
+    contactEmail: ENCRYPTED_CONTRACT_EMAIL,
+    brand: ENCRYPTED_CONTRACT_BRAND,
+  };
+}
 
 export function normalizeGuestPrefill(prefill?: Partial<ContractGuestPrefill> | null): ContractGuestPrefill {
   return {
@@ -344,80 +347,6 @@ export function normalizeGuestPrefill(prefill?: Partial<ContractGuestPrefill> | 
     nationalId: prefill?.nationalId ?? '',
     address: prefill?.address ?? '',
   };
-}
-
-function stampDemo(created: RentalContract, id: string, token: string): RentalContract {
-  return { ...created, id, token, status: 'pending', signature: null, guestPrefill: normalizeGuestPrefill(created.guestPrefill) };
-}
-
-export function buildDemoContract(now: Date = new Date()): RentalContract {
-  const created = buildContract({
-    preset: 'mb1-2-102',
-    propertyAddress: PROPERTY_PRESETS['mb1-2-102'].address,
-    agreementDate: '2026-12-25',
-    checkIn: '2027-01-03',
-    checkOut: '2027-01-06',
-    adults: 2,
-    children: 3,
-    petsAllowed: false,
-    rentAmount: 21000,
-    currency: 'EGP',
-    paymentDueDate: '2026-12-25',
-    depositAmount: 10000,
-    ...DEMO_TENANT,
-  }, now);
-  return stampDemo(created, DEMO_CONTRACT_ID, DEMO_CONTRACT_TOKEN);
-}
-
-export function buildDemoMb35Contract(now: Date = new Date()): RentalContract {
-  const created = buildContract({
-    preset: 'mb35-0-104',
-    propertyAddress: PROPERTY_PRESETS['mb35-0-104'].address,
-    agreementDate: '2026-12-25',
-    checkIn: '2027-01-06',
-    checkOut: '2027-01-09',
-    adults: 2,
-    children: 3,
-    petsAllowed: false,
-    rentAmount: 21000,
-    currency: 'EGP',
-    paymentDueDate: '2026-12-25',
-    depositAmount: 10000,
-    ...DEMO_TENANT,
-  }, now);
-  return stampDemo(created, DEMO_MB35_ID, DEMO_MB35_TOKEN);
-}
-
-function demoNeedsRefresh(existing: RentalContract, seed: RentalContract) {
-  if (existing.status !== 'pending' || existing.signature) return false;
-  const prefill = normalizeGuestPrefill(existing.guestPrefill);
-  return prefill.name !== seed.guestPrefill.name
-    || prefill.address !== seed.guestPrefill.address
-    || prefill.nationalId !== seed.guestPrefill.nationalId
-    || prefill.phone !== ''
-    || existing.checkIn !== seed.checkIn
-    || existing.checkOut !== seed.checkOut
-    || existing.propertyLabel !== seed.propertyLabel
-    || existing.propertyAddress !== seed.propertyAddress
-    || existing.preset !== seed.preset
-    || existing.propertyImageUrl !== seed.propertyImageUrl
-    || existing.propertyPageUrl !== seed.propertyPageUrl;
-}
-
-async function ensureOneDemo(repo: ContractRepo, seed: RentalContract, reset: boolean) {
-  const existing = await repo.getByToken(seed.token);
-  if (!existing || reset || demoNeedsRefresh(existing, seed)) {
-    await repo.save({ ...seed, createdAt: existing?.createdAt ?? seed.createdAt });
-  }
-  return (await repo.getByToken(seed.token))!;
-}
-
-/** Insert the unsigned samples, or reset them so the demo links can be signed again. */
-export async function ensureDemoContract(repo: ContractRepo, opts: { reset?: boolean } = {}) {
-  const reset = !!opts.reset;
-  await ensureOneDemo(repo, buildDemoContract(), reset);
-  await ensureOneDemo(repo, buildDemoMb35Contract(), reset);
-  return (await repo.getByToken(DEMO_CONTRACT_TOKEN))!;
 }
 
 export function buildContract(input: CreateContractInput, now: Date = new Date()): RentalContract {

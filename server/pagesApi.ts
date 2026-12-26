@@ -1,7 +1,7 @@
 /**
  * Shared Cloudflare entry for Pages Functions and any Worker that should serve the Hono API.
- * D1 is used when the DB binding exists; otherwise the API falls back to in-memory stores
- * and seeds the unsigned demo contract so previews still work.
+ * D1 is used when the DB binding exists; otherwise the API falls back to in-memory stores.
+ * Demo signing tokens return an encrypted privacy payload and are never seeded.
  */
 import { MemoryStore } from '../src/core/store';
 import { buildSampleProperties } from '../src/data/properties';
